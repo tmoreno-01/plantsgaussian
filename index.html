@@ -10,199 +10,194 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="load">UNDERCURRENT / 014</div><div id="error"></div>
-<header><div class="micro">LifeAfterLogic / study 014</div><h1>Undercurrent.</h1><div id="status">Submerged kelp forest</div></header>
-<footer><div class="micro hint">Drag to look · scroll to zoom · tap to disturb the current</div><div id="controls"><button id="reset">Reset</button><button id="flow">Current: gentle</button><button id="surface">Light: on</button><button id="pause">Pause</button></div></footer>
+<div id="load">UNDERCURRENT / 015</div><div id="error"></div>
+<header><div class="micro">LifeAfterLogic / study 015</div><h1>Undercurrent.</h1><div id="status">Giant kelp forest</div></header>
+<footer><div class="micro hint">Drag to steer · scroll to adjust swimming speed · space to pause</div><div id="controls"><button id="reset">Reset</button><button id="flow">Current: gentle</button><button id="surface">Swim: on</button><button id="pause">Pause</button></div></footer>
 <script type="module">
 import * as T from 'three';
 const $=id=>document.getElementById(id),mobile=matchMedia('(pointer:coarse)').matches;
-const scene=new T.Scene();scene.background=new T.Color(0x244d43);scene.fog=new T.FogExp2(0x244d43,.105);
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.85));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.prepend(renderer.domElement);
-const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.035,65);
-let yaw=.20,pitch=-.075,yawTarget=yaw,pitchTarget=pitch,zoom=68,zoomTarget=68;
-const look=new T.Vector3(),baseCamera=new T.Vector3(.0,1.32,1.3);
-function reset(){yaw=yawTarget=.20;pitch=pitchTarget=-.075;zoom=zoomTarget=68;camera.position.copy(baseCamera);camera.lookAt(0,1,-5);camera.fov=68;camera.updateProjectionMatrix()}reset();
-const U={time:{value:0},flow:{value:.85},hit:{value:new T.Vector3(0,0,-100)},hitTime:{value:-100}};
-const W=90,D=90,waterY=4.2,UP=new T.Vector3(0,1,0),TAU=Math.PI*2;
+const scene=new T.Scene();scene.background=new T.Color().setRGB(.018,.105,.17);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.65));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.prepend(renderer.domElement);
+const camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.06,65);
+const U={time:{value:0},flow:{value:.75},sun:{value:new T.Vector3(-.32,.89,-.32).normalize()}};
+const TAU=Math.PI*2,SURFACE=13.0,CELL=6,RANGE=mobile?3:4;
+let time=0,yaw=.05,pitch=.095,yawGoal=yaw,pitchGoal=pitch,swim=true,paused=false,flowMode=1,speed=.65,last=performance.now(),lastCell='';
+const position=new T.Vector3(.15,4.7,1.2),direction=new T.Vector3(),look=new T.Vector3();
+function reset(){position.set(.15,4.7,1.2);yaw=yawGoal=.05;pitch=pitchGoal=.095;speed=.65;swim=true;$('surface').textContent='Swim: on';lastCell=''}
 function rng(seed){return()=>{let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-const random=rng(43319);
-function bedHeight(x,z){return -.13+.10*Math.sin(x*.59+z*.24)+.085*Math.cos(z*.71-x*.29)+.045*Math.sin(x*1.5+z*1.9)}
 const common=`
-float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+1.0),f.x),f.y);}
-float fbm(vec2 p){float f=0.0,a=.5;for(int i=0;i<4;i++){f+=a*noise2(p);p=mat2(1.6,-1.2,1.2,1.6)*p+7.1;a*=.5;}return f;}
-float caustic(vec2 p,float t){vec2 q=p*1.7+vec2(.12*t,-.07*t);vec2 d=vec2(sin(q.y*1.2+t*.65)+sin(q.x*.65-q.y*.7-t*.36),cos(q.x*1.3-t*.42)+sin(q.y*.84+t*.28));vec2 a=q+d*.68;float s=abs(sin(a.x*2.1+sin(a.y*1.53)*1.5));float b=abs(sin(a.y*2.0+sin(a.x*1.6)*1.2));return pow(max(0.0,1.0-min(s,b)),10.0)*.63+pow(max(0.0,1.0-s*b),18.0)*.22;}
-vec3 waterFog(vec3 col,vec3 p){float d=length(cameraPosition-p);vec3 transmit=exp(-vec3(.175,.083,.095)*d);float light=.80+.20*smoothstep(0.0,4.2,p.y);return col*transmit+vec3(.026,.105,.090)*(1.0-transmit)*light;}
+float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.0),f.x),f.y);}
+float fbm(vec2 p){float a=.5,f=0.0;for(int i=0;i<4;i++){f+=a*n2(p);p=mat2(1.6,-1.2,1.2,1.6)*p+7.1;a*=.5;}return f;}
+vec3 attenuate(vec3 c,vec3 p){float d=length(cameraPosition-p);vec3 tr=exp(-vec3(.19,.078,.053)*d);vec3 water=mix(vec3(.012,.063,.105),vec3(.055,.225,.29),smoothstep(0.0,13.0,p.y));return c*tr+water*(1.0-tr);}
 `;
-const hemi=new T.HemisphereLight(0xd0eddf,0x3b5540,1.5);scene.add(hemi);
-const sun=new T.DirectionalLight(0xe8f7df,2.35);sun.position.set(-5,12,-3);scene.add(sun);
-const fill=new T.DirectionalLight(0x78bdb8,.7);fill.position.set(6,5,6);scene.add(fill);
-const groundGeo=new T.PlaneGeometry(W,D,160,160);groundGeo.rotateX(-Math.PI/2);
-const gp=groundGeo.attributes.position;for(let i=0;i<gp.count;i++)gp.setY(i,bedHeight(gp.getX(i),gp.getZ(i)));groundGeo.computeVertexNormals();
-const bedMat=new T.ShaderMaterial({uniforms:{uTime:U.time},vertexShader:`
-varying vec3 vWorld;varying vec3 vNormal;
-void main(){vWorld=(modelMatrix*vec4(position,1.0)).xyz;vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
-`,fragmentShader:`
-uniform float uTime;varying vec3 vWorld;varying vec3 vNormal;
-`+common+`
-void main(){vec2 p=vWorld.xz;float broad=fbm(p*.62),grain=fbm(p*31.0),fine=noise2(p*145.0);float rip=sin(p.x*14.0+fbm(p*2.1)*5.0+p.y*3.0);vec3 mud=mix(vec3(.085,.108,.071),vec3(.27,.263,.17),broad);mud*=.65+grain*.56+fine*.13;mud*=.95+.05*rip;float cau=caustic(p,uTime);float n=max(.2,dot(normalize(vNormal),normalize(vec3(-.35,1.0,-.2))));vec3 col=mud*n+vec3(.15,.20,.115)*cau*.44;gl_FragColor=vec4(waterFog(col,vWorld),1.0);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}`});
-scene.add(new T.Mesh(groundGeo,bedMat));
-// Smooth irregular river stones, modelled individually but instanced for performance.
-const stoneCount=mobile?1600:3600;
-const stoneGeos=[];for(let v=0;v<7;v++){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;const r=rng(799+v*119);const phase=r()*TAU;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.10*Math.sin(x*4.3+y*2.7+phase)+.075*Math.cos(z*5.2-x*3.1+phase);p.setXYZ(i,x*f,y*f,z*f)}g.computeVertexNormals();stoneGeos.push(g)}
-function riverStoneMaterial(){const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.91,metalness:0});mat.onBeforeCompile=s=>{s.uniforms.uTime=U.time;s.vertexShader='varying vec3 vStone;varying vec3 vLocal;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;\nvec4 stoneP=vec4(position,1.0);\n#ifdef USE_INSTANCING\nstoneP=instanceMatrix*stoneP;\n#endif\nvStone=(modelMatrix*stoneP).xyz;');s.fragmentShader='uniform float uTime;varying vec3 vStone;varying vec3 vLocal;\n'+common+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat mottled=fbm(vLocal.xz*6.0+vLocal.y*3.0);float fleck=noise2(vLocal.xz*90.0+vLocal.y*18.0);diffuseColor.rgb*=.58+mottled*.65+fleck*.11;');s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.065,.092,.047)*caustic(vStone.xz,uTime);')};mat.customProgramCacheKey=()=> 'riverstone-v1';return mat}
-const stoneMat=riverStoneMaterial(),matrix=new T.Matrix4(),q=new T.Quaternion(),p=new T.Vector3(),scale=new T.Vector3(),color=new T.Color();
-const rockColors=[0x737e72,0x877963,0x586961,0xa39980,0x6a6960,0x544a3b,0x85918a,0x9d9578];
-for(let v=0;v<stoneGeos.length;v++){const count=Math.floor(stoneCount/stoneGeos.length),mesh=new T.InstancedMesh(stoneGeos[v],stoneMat,count);for(let i=0;i<count;i++){const x=(random()-.5)*30,z=(random()-.5)*30,large=random()<.055,r=(large?.19:.025)+Math.pow(random(),2.6)*(large?.43:.18);p.set(x,bedHeight(x,z)+r*.12,z);q.setFromEuler(new T.Euler((random()-.5)*.4,random()*TAU,(random()-.5)*.3));scale.set(r*(.9+random()*.65),r*(.37+random()*.33),r*(.65+random()*.6));matrix.compose(p,q,scale);mesh.setMatrixAt(i,matrix);color.setHex(rockColors[Math.floor(random()*rockColors.length)]);color.multiplyScalar(.7+random()*.5);mesh.setColorAt(i,color)}mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh)}
-// Each frond is a continuous, thin, corrugated surface. Blades share a coherent
-// current field but have individually seeded shape, colour, length and response.
-function bladeGeometry(){const rows=mobile?24:36,cols=mobile?4:6,pos=[],uv=[],idx=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const t=i/rows,w=j/cols;pos.push(w-.5,t,0);uv.push(w,t)}for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1)}const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);return g}
-const bladeVertex=`
-uniform float uTime,uFlow,uHitTime;uniform vec3 uHit;
-attribute vec3 aRoot;attribute vec4 aShape;attribute vec4 aStyle;
-varying vec2 vUv;varying vec3 vWorld;varying vec4 vStyle;
-`+common+`
-vec3 blade(float t,float w){
- float L=aShape.x,W=aShape.y,ang=aShape.z,seed=aShape.w;
- float flow=uFlow,tm=uTime;
- vec2 current=normalize(vec2(1.0,.32+.24*sin(aRoot.x*.21+aRoot.z*.16+tm*.17)));
- vec2 side=vec2(-current.y,current.x);
- float local=tm*.68-aRoot.x*.49-aRoot.z*.28;
- float fam=step(.45,aStyle.x),ribbon=step(.78,aStyle.x);
- vec2 splay=vec2(cos(ang),sin(ang));
- float spread=(.13+.20*aStyle.x)*sin(t*2.1);
- float drift=L*(.095+.43*flow)*pow(t,1.63);
- float flutter=sin(local*1.6+seed*.29-t*7.2);
- float bend=L*(.085*sin(local+seed*.19-t*4.6)+.033*flutter)*pow(t,1.8)*flow;
- float lift=L*(.89-.20*flow)*sin(t*1.39);
- lift+=L*.06*sin(local*.83+seed*.32-t*5.8)*pow(t,1.6)*flow;
- float age=max(0.0,tm-uHitTime),dist=length(aRoot.xz-uHit.xz);
- float shock=exp(-age*.68)*exp(-abs(dist-age*1.7)*1.2)*sin(dist*2.4-age*4.5);
- bend+=shock*L*.17*pow(t,1.6);
- vec2 center=aRoot.xz+current*drift+splay*(L*spread)+side*bend;
- float outline=smoothstep(.045,.22,t)*pow(max(.001,1.0-t),mix(.47,1.15,ribbon));
- float damage=1.0-.23*pow(max(0.0,sin(t*36.0+seed*1.3+sign(w)*1.8)),12.0);
- outline*=damage*(.93+.11*sin(t*17.0+seed)+.055*sin(t*61.0+seed*.7+sign(w)*2.0));
- float taper=max(.004,outline);
- float angle=ang*.78+.48*sin(local*.68+seed+t*5.2)+.24*sin(t*15.0+seed);
- vec2 wide=normalize(side*cos(angle)+current*sin(angle));
- float edge=pow(abs(w)*2.0,1.7);
- float rib=sin(t*34.0+w*3.6+seed)*edge*.073+sin(t*68.0+seed*.73)*edge*.033;
- float cup=(w*w-.07)*W*.43+W*rib;
- float yy=aRoot.y+.014+lift+cup+sin(angle)*w*W*taper*.63;
- center+=wide*w*W*taper;
- center+=side*W*.13*sin(t*8.0+seed)*t;
- yy=min(yy,4.06);
- return vec3(center.x,yy,center.y);
+const stemFn=`
+uniform float uTime,uFlow;
+vec3 stem(vec3 root,vec4 plant,float t){
+ float H=plant.x,seed=plant.y,lean=plant.z,angle=plant.w;
+ float phase=uTime*.37-root.x*.27-root.z*.19;
+ vec2 s=vec2(cos(angle),sin(angle));
+ vec2 current=normalize(vec2(.83,.55+.14*sin(phase*.5)));
+ vec2 bend=s*lean*t*t+current*(.22+.95*uFlow)*pow(t,1.55);
+ bend+=vec2(sin(phase+seed+t*4.3),cos(phase*.83+seed+t*3.1))*(.12+.54*t)*t*uFlow;
+ bend+=vec2(sin(t*13.0+seed),cos(t*11.0+seed))*.15*t;
+ return root+vec3(bend.x,H*t,bend.y);
 }
-void main(){vec3 p=blade(uv.y,uv.x-.5);vWorld=p;vUv=uv;vStyle=aStyle;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}
 `;
-const bladeFragment=`
-uniform float uTime;varying vec2 vUv;varying vec3 vWorld;varying vec4 vStyle;
+function grid(rows,cols){const p=[],uv=[],ind=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){p.push(j/cols,i/rows,0);uv.push(j/cols,i/rows)}for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;ind.push(a,b,a+1,a+1,b,b+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ind);return g}
+const bladeBase=grid(mobile?16:24,mobile?3:5),stemBase=grid(mobile?23:34,5),bulbBase=new T.SphereGeometry(1,8,6);
+const vertexHeader=`
+attribute vec3 aRoot;attribute vec4 aPlant;attribute vec4 aForm;attribute vec4 aStyle;
+varying vec3 vWorld;varying vec2 vUv;varying vec4 vStyle;
+`+stemFn;
+const bladeVS=vertexHeader+`
+void main(){
+ float t=uv.y,w=uv.x-.5,node=aForm.x,L=aForm.y,W=aForm.z,ang=aForm.w;
+ vec3 base=stem(aRoot,aPlant,node);
+ float ph=uTime*.66-base.x*.39-base.z*.27+aStyle.x*6.28;
+ vec2 away=vec2(cos(ang),sin(ang)),side=vec2(-away.y,away.x);
+ vec2 drift=vec2(.83,.55)*L*(.16+.29*uFlow)*t*t;
+ float curl=sin(t*4.0+aStyle.x*5.0)*.16;
+ vec2 center=base.xz+away*L*(t*.83+.10*sin(t*3.14))+side*L*(curl*t+.10*sin(ph-t*7.0)*t*t)+drift;
+ float up=L*(.19*sin(t*3.14)+(.18+aStyle.z*.24)*t-.27*t*t);
+ up+=L*.10*sin(ph-t*5.7)*pow(t,1.6)*uFlow;
+ float shape=smoothstep(0.0,.18,t)*pow(max(.001,1.0-t),.54+.45*aStyle.y);
+ shape*=.92+.12*sin(t*24.0+aStyle.x*23.0)+.06*sin(t*61.0+sign(w)*2.0+aStyle.x*14.0);
+ shape*=1.0-.25*pow(max(0.0,sin(t*37.0+sign(w)*2.5+aStyle.x*19.0)),10.0);
+ float roll=.58*sin(ph*.7+t*6.7)+.34*sin(t*13.0+aStyle.x*20.0);
+ float corrugation=pow(abs(w)*2.0,1.8)*W*(.09*sin(t*37.0+w*5.0)+.04*sin(t*71.0+aStyle.x*9.0));
+ center+=side*w*W*shape*cos(roll);
+ float y=base.y+up+w*W*shape*sin(roll)+corrugation+(w*w-.07)*W*.23;
+ vWorld=vec3(center.x,min(12.85,y),center.y);vUv=uv;vStyle=aStyle;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.0);
+}`;
+const stemVS=vertexHeader+`
+void main(){float t=uv.y,a=uv.x*6.2831853;vec3 p=stem(aRoot,aPlant,t);vec3 tangent=normalize(stem(aRoot,aPlant,min(1.0,t+.004))-stem(aRoot,aPlant,max(0.0,t-.004)));
+ vec3 x=normalize(cross(tangent,vec3(0,0,1))),z=cross(tangent,x);float r=aForm.x*(1.0-.68*t)*(.91+.09*sin(t*43.0+aPlant.y));vWorld=p+(x*cos(a)+z*sin(a))*r;vUv=uv;vStyle=aStyle;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.0);}
+`;
+const bulbVS=vertexHeader+`
+void main(){vec3 p=stem(aRoot,aPlant,aForm.x);vec2 away=vec2(cos(aForm.w),sin(aForm.w));vec3 local=position*vec3(aForm.y*.65,aForm.y*1.25,aForm.y*.65);p.xz+=away*aForm.y*.72;vWorld=p+local;vUv=uv;vStyle=aStyle;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.0);}
+`;
+const fragHeader=`
+uniform float uTime;uniform vec3 uSun;varying vec3 vWorld;varying vec2 vUv;varying vec4 vStyle;
+`+common+`
+vec3 normalAt(){vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));vec3 v=normalize(cameraPosition-vWorld);return dot(n,v)<0.0?-n:n;}
+float sunlight(vec3 p){vec2 q=p.xz+(13.0-p.y)*uSun.xz/uSun.y;float a=fbm(q*.34+vec2(uTime*.035,-uTime*.022));float b=sin(q.x*1.8+sin(q.y*1.7+uTime*.65)*1.8)+sin(q.y*2.1+sin(q.x*1.4-uTime*.5));return (.32+.68*smoothstep(.24,.72,a))*(.80+.20*pow(max(0.0,1.0-abs(b)),6.0));}
+`;
+const bladeFS=fragHeader+`
+void main(){float t=vUv.y,w=abs(vUv.x-.5)*2.0;
+ float m=fbm(vec2(vUv.x*7.0,t*21.0)+vStyle.x*11.0),fine=n2(vec2(vUv.x*110.0,t*235.0)+vStyle.x*27.0);
+ float wear=fbm(vec2(vUv.x*17.0,t*31.0)+vStyle.y*18.0);
+ if(t>.20&&wear<.20&&fine>.36)discard;
+ float fibres=pow(.5+.5*sin(vUv.x*150.0+sin(t*23.0)*2.0),9.0);
+ float vein=exp(-w*42.0),edge=smoothstep(.72,1.0,w),tip=smoothstep(.75,1.0,t);
+ vec3 olive=mix(vec3(.07,.085,.009),vec3(.26,.27,.027),vStyle.z);
+ vec3 gold=mix(vec3(.17,.085,.008),vec3(.52,.33,.043),vStyle.z);
+ vec3 base=mix(olive,gold,.28+.65*vStyle.w);base*=.59+.69*m+.10*fine+.065*fibres;
+ base+=vec3(.06,.046,.006)*vein;base=mix(base,base*vec3(1.28,1.12,.69),edge*.67);
+ base=mix(base,vec3(.075,.034,.006),smoothstep(.63,.83,wear)*(.27+.4*tip));
+ vec3 n=normalAt(),v=normalize(cameraPosition-vWorld),h=normalize(v+uSun);
+ float diff=max(0.0,dot(n,uSun)),back=max(0.0,dot(-n,uSun)),light=sunlight(vWorld);
+ float spec=pow(max(0.0,dot(n,h)),30.0)*(.08+.15*m);
+ float top=.50+.50*smoothstep(1.0,13.0,vWorld.y);
+ vec3 col=base*(.24+diff*light*.92)*top+base*vec3(2.55,1.75,.50)*back*light*(.68+.42*edge)*top+vec3(.30,.34,.23)*spec*light;
+ col+=base*.15;
+ gl_FragColor=vec4(attenuate(col,vWorld),1.0);
+}`;
+const stemFS=fragHeader+`
+void main(){float grain=fbm(vec2(vUv.x*10.0,vUv.y*90.0)+vStyle.x*8.0);vec3 n=normalAt();float d=max(0.0,dot(n,uSun));vec3 c=mix(vec3(.035,.021,.004),vec3(.16,.105,.017),grain)*(.45+d*sunlight(vWorld));gl_FragColor=vec4(attenuate(c,vWorld),1.0);}
+`;
+const bulbFS=fragHeader+`
+void main(){vec3 n=normalAt(),v=normalize(cameraPosition-vWorld);float d=max(0.0,dot(n,uSun)),s=pow(max(0.0,dot(n,normalize(uSun+v))),36.0);float m=fbm(vUv*9.0+vStyle.x*8.0);vec3 c=mix(vec3(.10,.052,.005),vec3(.39,.23,.024),m)*(.45+d*sunlight(vWorld))+vec3(.23,.24,.11)*s;gl_FragColor=vec4(attenuate(c,vWorld),1.0);}
+`;
+function mat(v,f){return new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow,uSun:U.sun},vertexShader:v,fragmentShader:f,side:T.DoubleSide,toneMapped:false})}
+const materials=[mat(bladeVS,bladeFS),mat(stemVS,stemFS),mat(bulbVS,bulbFS)],bases=[bladeBase,stemBase,bulbBase];
+const chunks=new Map();let totalBlades=0;
+function pack(){return{root:[],plant:[],form:[],style:[]}}
+function push(b,root,plant,form,style){b.root.push(...root);b.plant.push(...plant);b.form.push(...form);b.style.push(...style)}
+function makeChunk(ix,iz){
+ const r=rng((Math.imul(ix,73856093)^Math.imul(iz,19349663)^53319)>>>0),B=pack(),S=pack(),P=pack();
+ const density=.5+.5*Math.sin(ix*.61+iz*.87+Math.sin(iz*.44)*1.4);
+ const num=Math.round((mobile?5:8)+density*(mobile?4:7));
+ for(let j=0;j<num;j++){
+ const x=(ix+r())*CELL,z=(iz+r())*CELL;
+ const H=7.0+Math.pow(r(),.55)*5.55,seed=r()*TAU,lean=.3+r()*1.5,dir=r()*TAU;
+ const stems=1+(r()<.65?1:0)+(r()<.20?1:0);
+ for(let k=0;k<stems;k++){
+ const a=r()*TAU,rr=r()*.19,root=[x+Math.cos(a)*rr,-.32+r()*.10,z+Math.sin(a)*rr];
+ const plant=[Math.min(12.7,H*(.89+r()*.13)),seed+k*1.75,lean*(.65+r()*.55),dir+k*.9];
+ const style=[r(),r(),.25+r()*.75,r()];
+ push(S,root,plant,[.021+r()*.016,0,0,0],style);
+ const nodes=mobile?15+Math.floor(r()*7):21+Math.floor(r()*10),gold=.36+r()*.59;
+ for(let n=0;n<nodes;n++){
+ const node=.10+.87*(n+r()*.6)/nodes,ang=n*2.399963+seed+k*.9+(r()-.5)*.65;
+ const upper=.56+.53*smooth(node),L=(.39+Math.pow(r(),.72)*1.06)*upper*(.8+r()*.5),W=(.075+Math.pow(r(),1.3)*.19)*upper;
+ const st=[r(),r(),.30+r()*.69,gold];push(B,root,plant,[node,L,W,ang],st);push(P,root,plant,[node,.036+r()*.030,0,ang],st);
+ if(n>nodes*.68&&r()<.33&&!mobile)push(B,root,plant,[node, L*.7,W*.82,ang+1.1],st);
+ }
+ }
+ }
+ function smooth(x){return x*x*(3-2*x)}
+ const group=new T.Group(),packs=[B,S,P];
+ for(let i=0;i<3;i++){const b=packs[i],g=new T.InstancedBufferGeometry(),base=bases[i];g.index=base.index;for(const key of Object.keys(base.attributes))g.setAttribute(key,base.attributes[key]);
+ g.setAttribute('aRoot',new T.InstancedBufferAttribute(new Float32Array(b.root),3));g.setAttribute('aPlant',new T.InstancedBufferAttribute(new Float32Array(b.plant),4));g.setAttribute('aForm',new T.InstancedBufferAttribute(new Float32Array(b.form),4));g.setAttribute('aStyle',new T.InstancedBufferAttribute(new Float32Array(b.style),4));g.instanceCount=b.root.length/3;
+ g.boundingSphere=new T.Sphere(new T.Vector3((ix+.5)*CELL,6,(iz+.5)*CELL),10.7);group.add(new T.Mesh(g,materials[i]));}
+ scene.add(group);totalBlades+=B.root.length/3;return{group,n:B.root.length/3};
+}
+function stream(){const ix=Math.floor(position.x/CELL),iz=Math.floor(position.z/CELL),key=ix+','+iz;if(key===lastCell)return;lastCell=key;
+ for(const [k,c] of chunks){const [x,z]=k.split(',').map(Number);if(Math.abs(x-ix)>RANGE||Math.abs(z-iz)>RANGE){scene.remove(c.group);c.group.traverse(o=>{if(o.isMesh)o.geometry.dispose()});totalBlades-=c.n;chunks.delete(k)}}
+ for(let x=ix-RANGE;x<=ix+RANGE;x++)for(let z=iz-RANGE;z<=iz+RANGE;z++){const k=x+','+z;if(!chunks.has(k))chunks.set(k,makeChunk(x,z))}
+ $('status').textContent=totalBlades.toLocaleString()+' living blades · '+speed.toFixed(2)+' m/s';
+}
+// Seafloor and water ceiling travel with the swimmer; distance hides their boundaries.
+const floorMat=new T.ShaderMaterial({uniforms:{uTime:U.time},vertexShader:`varying vec3 vWorld;void main(){vWorld=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.0);}`,fragmentShader:`varying vec3 vWorld;uniform float uTime;`+common+`void main(){float a=fbm(vWorld.xz*.65),b=fbm(vWorld.xz*16.0);vec3 c=mix(vec3(.025,.038,.027),vec3(.11,.105,.055),a)*(.6+.7*b);gl_FragColor=vec4(attenuate(c,vWorld),1.0);}`,toneMapped:false});
+const floor=new T.Mesh(new T.PlaneGeometry(130,130),floorMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.39;scene.add(floor);
+const topMat=new T.ShaderMaterial({uniforms:{uTime:U.time,uSun:U.sun},vertexShader:`varying vec3 vWorld;void main(){vWorld=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.0);}`,fragmentShader:`varying vec3 vWorld;uniform float uTime;uniform vec3 uSun;`+common+`
+void main(){vec2 p=vWorld.xz;float a=fbm(p*.8+vec2(uTime*.07,-uTime*.04));float rip=sin(p.x*3.0+sin(p.y*2.3+uTime*.7))+sin(p.y*3.3+sin(p.x*1.7-uTime*.6));vec3 d=normalize(vWorld-cameraPosition);float snell=smoothstep(.57,.79,d.y+.045*rip);float sun=pow(max(0.0,dot(d,uSun)),180.0);vec3 c=mix(vec3(.025,.14,.20),vec3(.37,.65,.70)*(.70+.50*a),snell)+vec3(2.2,2.0,1.35)*sun;gl_FragColor=vec4(attenuate(c,vWorld),1.0);}`,side:T.DoubleSide,toneMapped:false});
+const top=new T.Mesh(new T.PlaneGeometry(130,130),topMat);top.rotation.x=-Math.PI/2;top.position.y=SURFACE;scene.add(top);
+// Depth-aware underwater scattering, rather than opaque decorative light cones.
+const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true});target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
+const postScene=new T.Scene(),postCam=new T.Camera(),invP=new T.Matrix4(),worldM=new T.Matrix4();
+const post=new T.ShaderMaterial({uniforms:{uColor:{value:target.texture},uDepth:{value:target.depthTexture},uInvP:{value:invP},uWorld:{value:worldM},uEye:{value:new T.Vector3()},uTime:U.time,uSun:U.sun},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}`,fragmentShader:`
+uniform sampler2D uColor,uDepth;uniform mat4 uInvP,uWorld;uniform vec3 uEye,uSun;uniform float uTime;varying vec2 vUv;
 `+common+`
 void main(){
- float t=vUv.y,w=abs(vUv.x-.5)*2.0;
- float fine=noise2(vec2(vUv.x*116.0,t*242.0)+vStyle.y*23.0);
- float m=fbm(vec2(vUv.x*6.0,t*19.0)+vStyle.y*9.0);
- float fibres=pow(.5+.5*sin(vUv.x*142.0+sin(t*16.0)*2.0+sin(t*67.0)*.7),8.0);
- float damage=fbm(vec2(vUv.x*19.0,t*33.0)+vStyle.y*14.0);
- float vein=exp(-w*38.0)*smoothstep(.09,.2,t);
- float ribs=pow(.5+.5*sin(t*124.0-w*20.0+sin(t*35.0)*.85),12.0)*.10;
- float edge=smoothstep(.74,1.0,w),tip=smoothstep(.73,1.0,t);
- if(t>.22&&damage<.235&&fine>.45)discard;
- vec3 green=mix(vec3(.035,.072,.012),vec3(.18,.26,.043),vStyle.z);
- vec3 bronze=mix(vec3(.087,.054,.008),vec3(.38,.21,.034),vStyle.z);
- vec3 base=mix(green,bronze,clamp(vStyle.w*.93+tip*.18,0.0,1.0));
- base*=.63+.70*m+.12*fine+.055*fibres;
- base+=vec3(.055,.05,.012)*vein+vec3(.035,.03,.007)*ribs;
- base=mix(base,base*vec3(1.28,1.09,.69),edge*.70);
- base=mix(base,vec3(.095,.060,.016),smoothstep(.58,.75,damage)*(.28+.44*tip));
- vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
- vec3 v=normalize(cameraPosition-vWorld);if(dot(n,v)<0.0)n=-n;
- vec3 l=normalize(vec3(-.25,.94,-.18)),h=normalize(l+v);
- float diff=max(0.0,dot(n,l)),back=max(0.0,dot(-n,l));
- float gloss=pow(max(0.0,dot(n,h)),35.0)*(.08+.13*m);
- float transmission=back*(.28+.24*edge)*(.55+.45*vStyle.z);
- float cau=caustic(vWorld.xz+vWorld.y*.17,uTime)*(.3+.7*smoothstep(0.0,4.2,vWorld.y));
- vec3 col=base*(.56+diff*.92)+base*vec3(1.65,1.37,.50)*transmission+vec3(.22,.29,.22)*gloss+vec3(.12,.18,.085)*cau*(.38+diff*.5);
- col*=.72+.28*smoothstep(.0,1.4,vWorld.y);
- gl_FragColor=vec4(waterFog(col,vWorld),1.0);
+ vec3 c=texture2D(uColor,vUv).rgb;float depth=texture2D(uDepth,vUv).r;
+ vec4 hp=uInvP*vec4(vUv*2.0-1.0,depth*2.0-1.0,1.0);hp/=hp.w;
+ vec3 end=(uWorld*hp).xyz,ray=normalize(end-uEye);float len=min(length(end-uEye),25.0);
+ float beam=0.0;float jitter=h2(gl_FragCoord.xy)*.5;
+ for(int i=0;i<10;i++){float s=(float(i)+.5+jitter)/10.0*len;vec3 p=uEye+ray*s;
+ float water=max(0.0,13.0-p.y);vec2 q=p.xz+water*uSun.xz/uSun.y;
+ float aperture=fbm(q*.55+vec2(uTime*.028,-uTime*.014));
+ float shafts=pow(smoothstep(.37,.77,aperture),2.4);
+ beam+=shafts*exp(-s*.075-water*.035)*len*.1;
+ }
+ float forward=pow(max(0.0,dot(ray,uSun)),5.0);
+ c+=vec3(.035,.115,.14)*beam*(.28+.72*forward);
+ c+=vec3(.13,.15,.11)*pow(max(0.0,dot(ray,uSun)),38.0)*.23;
+ float vig=1.0-.17*dot(vUv-.5,vUv-.5);c*=vig;
+ c+=vec3((h2(gl_FragCoord.xy+floor(uTime*24.0))-.5)*.009);
+ gl_FragColor=vec4(c,1.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}
-`;
-const bladeG=bladeGeometry(),roots=[],shapes=[],styles=[];
-const patchCount=mobile?460:1080;let blades=0;
-// Dense clustered plants around the viewer, thinning gradually into the haze.
-for(let j=0;j<patchCount;j++){
- const near=j<patchCount*.58;
- const x=(random()-.5)*(near?13:38),z=(random()-.5)*(near?15:38)-1.3;
- if(Math.hypot(x,z-1.3)<.52)continue;
- const field=.5+.5*Math.sin(x*.76+z*.46+1.4*Math.sin(z*.42));
- if(random()>.66+.34*field)continue;
- const count=5+Math.floor(random()*(mobile?5:7)),size=.74+random()*.83,bronze=Math.pow(random(),1.65)*.79;
- for(let i=0;i<count;i++){
- const a=random()*TAU,r=Math.sqrt(random())*.26,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;
- const family=random();
- const L=(.88+Math.pow(random(),.62)*2.10)*size;
- const width=family>.78?(.026+random()*.073):family>.45?(.065+random()*.14):(.16+random()*.34);
- roots.push(xx,bedHeight(xx,zz)+.035,zz);shapes.push(Math.min(L,4.25),width*size,a,random()*59);styles.push(family,random(),.18+random()*.78,Math.min(1,bronze+random()*.19));blades++;
- }}
-// Foreground streamers and finer foliage fill gaps around the base.
-for(let j=0;j<(mobile?250:600);j++){const x=(random()-.5)*24,z=(random()-.5)*25-1.5;for(let i=0;i<4;i++){const xx=x+(random()-.5)*.20,zz=z+(random()-.5)*.20;roots.push(xx,bedHeight(xx,zz)+.015,zz);shapes.push(.18+random()*.62,.015+random()*.045,random()*TAU,random()*50);styles.push(.84+random()*.16,random(),.45+random()*.48,.05+random()*.25);blades++}}
-bladeG.setAttribute('aRoot',new T.InstancedBufferAttribute(new Float32Array(roots),3));bladeG.setAttribute('aShape',new T.InstancedBufferAttribute(new Float32Array(shapes),4));bladeG.setAttribute('aStyle',new T.InstancedBufferAttribute(new Float32Array(styles),4));bladeG.instanceCount=blades;
-const kelp=new T.Mesh(bladeG,new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow,uHit:U.hit,uHitTime:U.hitTime},vertexShader:bladeVertex,fragmentShader:bladeFragment,side:T.DoubleSide}));kelp.frustumCulled=false;scene.add(kelp);
-// The water surface is an immense overhead optical boundary. No pool edges
-// are visible; the camera always remains submerged and distance fades in water.
-const waterMat=new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow},vertexShader:`
-varying vec3 vWorld;void main(){vWorld=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
-`,fragmentShader:`
-uniform float uTime,uFlow;varying vec3 vWorld;
-`+common+`
-float waves(vec2 p){return .065*sin(p.x*1.8+p.y*.7-uTime*.8*uFlow)+.036*sin(p.x*3.9-p.y*1.9-uTime*1.3*uFlow)+.014*sin(p.x*8.2+p.y*5.5+uTime*1.7)+.009*(noise2(p*13.0+vec2(-uTime*.35,0.0))-.5);}
-void main(){
- vec2 p=vWorld.xz;float e=.025;
- vec3 n=normalize(vec3(-(waves(p+vec2(e,0))-waves(p-vec2(e,0)))/(2.0*e),1.0,-(waves(p+vec2(0,e))-waves(p-vec2(0,e)))/(2.0*e)));
- vec3 dir=normalize(vWorld-cameraPosition);float facing=abs(dot(n,dir));float snell=smoothstep(.58,.71,facing);
- float c=fbm(p*.65+vec2(uTime*.04,-uTime*.02));float ca=caustic(p*1.1,uTime);
- vec3 dark=vec3(.028,.095,.077),sky=mix(vec3(.23,.43,.36),vec3(.67,.80,.63),c);
- vec3 col=mix(dark+vec3(.045,.09,.055)*ca,sky,snell);
- col+=vec3(.32,.39,.24)*pow(max(0.0,dot(normalize(vec3(-.22,.96,-.14)),reflect(dir,n))),8.0)*snell;
- col=mix(col,vec3(.026,.105,.09),1.0-exp(-length(cameraPosition-vWorld)*.075));
- gl_FragColor=vec4(col,1.0);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
-}
-`,side:T.DoubleSide,depthWrite:true});
-const water=new T.Mesh(new T.PlaneGeometry(110,110),waterMat);water.rotation.x=-Math.PI/2;water.position.y=waterY;scene.add(water);
-// Suspended microscopic particles, lit by the same current as the foliage.
-const count=mobile?750:1800,partPos=new Float32Array(count*3),partSeed=new Float32Array(count);for(let i=0;i<count;i++){partPos[i*3]=(random()-.5)*28;partPos[i*3+1]=.12+random()*3.9;partPos[i*3+2]=(random()-.5)*30;partSeed[i]=random()}
-const pg2=new T.BufferGeometry();pg2.setAttribute('position',new T.BufferAttribute(partPos,3));pg2.setAttribute('aSeed',new T.BufferAttribute(partSeed,1));
-const pm=new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow},transparent:true,depthWrite:false,blending:T.NormalBlending,vertexShader:`uniform float uTime,uFlow;attribute float aSeed;varying float vA;void main(){vec3 p=position;p.x=mod(p.x+14.0+uTime*.13*uFlow,28.0)-14.0;p.y+=.09*sin(uTime*.55+aSeed*44.0);p.z+=.13*cos(uTime*.36+aSeed*31.0);vec4 mv=viewMatrix*vec4(p,1.0);float d=max(.2,-mv.z);vA=smoothstep(.15,.65,d)*exp(-d*.12)*(.08+.28*aSeed);gl_PointSize=clamp((.7+aSeed*1.4)/d*2.7,1.0,3.0);gl_Position=projectionMatrix*mv;}`,fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.0;gl_FragColor=vec4(.70,.86,.68,vA*max(0.0,1.0-d*d));}`});
-const particles=new T.Points(pg2,pm);particles.frustumCulled=false;scene.add(particles);
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
-let paused=false,surface=true,flowMode=1,time=0,last=performance.now(),lastHit=-100;
-function status(){$('status').textContent=blades.toLocaleString()+' live fronds · '+stoneCount.toLocaleString()+' river stones'}status();
-$('reset').onclick=reset;$('flow').onclick=()=>{flowMode=(flowMode+1)%3;$('flow').textContent='Current: '+['still','gentle','strong'][flowMode]};
-$('surface').onclick=()=>{surface=!surface;$('surface').textContent='Light: '+(surface?'on':'off')};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
-const ray=new T.Raycaster(),mouse=new T.Vector2(),hit=new T.Vector3();let down=null;
-const cvs=renderer.domElement;
-cvs.addEventListener('pointerdown',e=>{down={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};cvs.setPointerCapture(e.pointerId)});
-cvs.addEventListener('pointermove',e=>{if(!down||down.id!==e.pointerId)return;yawTarget-=(e.clientX-down.x)*.0038;pitchTarget=T.MathUtils.clamp(pitchTarget+(e.clientY-down.y)*.0038,-.58,.68);down.x=e.clientX;down.y=e.clientY});
-cvs.addEventListener('pointerup',e=>{if(!down||down.id!==e.pointerId)return;if(Math.hypot(e.clientX-down.sx,e.clientY-down.sy)<6){mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);ray.ray.at(2.4,hit);U.hit.value.copy(hit);U.hitTime.value=time}down=null});
-cvs.addEventListener('pointercancel',()=>down=null);
-cvs.addEventListener('wheel',e=>{e.preventDefault();zoomTarget=T.MathUtils.clamp(zoomTarget+e.deltaY*.035,42,78)},{passive:false});
-renderer.setAnimationLoop(now=>{if(document.hidden){last=now;return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!paused)time+=dt;U.time.value=time;U.flow.value=T.MathUtils.lerp(U.flow.value,[.08,.85,1.45][flowMode],1-Math.exp(-dt*1.5));
- const a=1-Math.exp(-dt*6);yaw=T.MathUtils.lerp(yaw,yawTarget,a);pitch=T.MathUtils.lerp(pitch,pitchTarget,a);zoom=T.MathUtils.lerp(zoom,zoomTarget,a);camera.fov=zoom;camera.updateProjectionMatrix();
- camera.position.copy(baseCamera);camera.position.x+=.12*Math.sin(time*.19);camera.position.y+=.055*Math.cos(time*.28);
- look.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).add(camera.position);camera.lookAt(look);
- water.visible=surface;renderer.render(scene,camera);
+}`,depthTest:false,depthWrite:false});
+postScene.add(new T.Mesh(new T.PlaneGeometry(2,2),post));
+const res=new T.Vector2();function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.getDrawingBufferSize(res);target.setSize(res.x,res.y)}resize();addEventListener('resize',resize);
+let drag=null;const cvs=renderer.domElement;
+cvs.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};cvs.setPointerCapture(e.pointerId)});
+cvs.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;yawGoal-=(e.clientX-drag.x)*.004;pitchGoal=T.MathUtils.clamp(pitchGoal+(e.clientY-drag.y)*.0038,-.65,.75);drag.x=e.clientX;drag.y=e.clientY});
+function end(e){if(drag?.id===e.pointerId)drag=null}cvs.addEventListener('pointerup',end);cvs.addEventListener('pointercancel',end);
+cvs.addEventListener('wheel',e=>{e.preventDefault();speed=T.MathUtils.clamp(speed-e.deltaY*.0015,.12,2.1);$('status').textContent=totalBlades.toLocaleString()+' living blades · '+speed.toFixed(2)+' m/s'},{passive:false});
+$('reset').onclick=reset;$('surface').onclick=()=>{swim=!swim;$('surface').textContent='Swim: '+(swim?'on':'off')};
+$('flow').onclick=()=>{flowMode=(flowMode+1)%3;$('flow').textContent='Current: '+['still','gentle','strong'][flowMode]};
+function pause(){paused=!paused;$('pause').textContent=paused?'Resume':'Pause'}$('pause').onclick=pause;addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();pause()}});
+reset();stream();
+renderer.setAnimationLoop(now=>{if(document.hidden){last=now;return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!paused)time+=dt;U.time.value=time;U.flow.value=T.MathUtils.lerp(U.flow.value,[.07,.75,1.28][flowMode],1-Math.exp(-dt*1.5));
+ const a=1-Math.exp(-dt*4);yaw=T.MathUtils.lerp(yaw,yawGoal,a);pitch=T.MathUtils.lerp(pitch,pitchGoal,a);direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+ if(swim&&!paused){position.addScaledVector(direction,dt*speed);position.y=T.MathUtils.clamp(position.y,2.1,10.3)}
+ camera.position.copy(position);camera.position.y+=.045*Math.sin(time*.48);look.copy(camera.position).add(direction);camera.lookAt(look);camera.updateMatrixWorld();floor.position.x=top.position.x=position.x;floor.position.z=top.position.z=position.z;stream();
+ invP.copy(camera.projectionMatrixInverse);worldM.copy(camera.matrixWorld);post.uniforms.uEye.value.copy(camera.position);
+ renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam);
  if(!$('load').classList.contains('done'))$('load').classList.add('done');
 });
 window.addEventListener('error',e=>{const el=$('error');el.textContent='Rendering error: '+e.message;el.style.display='block';$('load').classList.add('done')});
-</script>
-</body></html>
+</script></body></html>
