@@ -32,12 +32,34 @@ jobs:
               except Exception as e: print('Manifest fallback',slug,e)
               url=info.get('gltf',{}).get('1k',{}).get('gltf',{}).get('url') or 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/'+slug+'/'+slug+'_1k.gltf'
               raw=get(url); doc=json.loads(raw); (out/'model.gltf').write_bytes(raw)
+              entry=info.get('gltf',{}).get('1k',{}).get('gltf',{})
+              deps=entry.get('include',{})
+              print('DEPENDENCIES',slug,json.dumps(deps)[:15000],flush=True)
+              print('URIS',slug,[x.get('uri') for k in ('buffers','images') for x in doc.get(k,[])],flush=True)
               files=set(x['uri'] for k in ('buffers','images') for x in doc.get(k,[]) if 'uri' in x and not x['uri'].startswith('data:'))
               def download(uri):
                   dest=out/urllib.parse.unquote(uri)
                   if not dest.resolve().is_relative_to(out.resolve()): raise ValueError(uri)
                   dest.parent.mkdir(parents=True,exist_ok=True)
-                  data=get(urllib.parse.urljoin(url,uri));dest.write_bytes(data);print(slug,uri,len(data))
+                  candidates=[]
+                  for key, val in deps.items():
+                      if key==uri or pathlib.PurePosixPath(key).name==pathlib.PurePosixPath(uri).name:
+                          if isinstance(val,dict) and val.get('url'): candidates.append(val['url'])
+                          elif isinstance(val,str): candidates.append(val)
+                  def scan(obj):
+                      if isinstance(obj,dict):
+                          u=obj.get('url')
+                          if isinstance(u,str) and pathlib.PurePosixPath(urllib.parse.urlsplit(u).path).name==pathlib.PurePosixPath(uri).name: candidates.append(u)
+                          for x in obj.values(): scan(x)
+                      elif isinstance(obj,list):
+                          for x in obj: scan(x)
+                  scan(info)
+                  candidates += [urllib.parse.urljoin(url,uri), 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/'+slug+'/'+uri, 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/'+slug+'/'+uri]
+                  for source in dict.fromkeys(candidates):
+                      try:
+                          data=get(source);dest.write_bytes(data);print(slug,uri,len(data),flush=True);return
+                      except Exception as e: print('RETRY',source,str(e),flush=True)
+                  raise RuntimeError('Missing dependency '+slug+' '+uri)
               with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex: list(ex.map(download,files))
               for label in ('alpha','leaves_alpha','branches_diff','leaves_diff'):
                   try:
@@ -69,4 +91,4 @@ jobs:
           cp -a /tmp/botanical-assets/. .
           git add .
           git commit -m 'Cache complete licensed botanical model bundles'
-          git push --force origin HEAD:refs/heads/botanical-assets
+          git push --force-with-lease origin HEAD:refs/heads/botanical-assets
