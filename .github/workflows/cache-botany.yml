@@ -83,12 +83,12 @@ jobs:
               print('DONE',slug, len(doc.get('meshes',[])), 'meshes')
           errors=[]
           with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-              futures={ex.submit(model,s):s for s in ['island_tree_02','grass_medium_01','grass_medium_02','moss_01','fern_02']}
+              futures={ex.submit(model,s):s for s in ['island_tree_02','grass_medium_01','grass_medium_02','moss_01','fern_02','jacaranda_tree']}
               for f in concurrent.futures.as_completed(futures):
                   try:f.result()
                   except Exception as e: print('ERROR',futures[f],e);errors.append(futures[f])
           (root/'manifest.json').write_text(json.dumps({'failed':errors,'source':'Poly Haven CC0','ready':[p.name for p in root.iterdir() if p.is_dir() and (p/'model.gltf').exists() and p.name not in errors]}))
-          if len(errors)==5: raise SystemExit('No assets downloaded')
+          if len(errors)==6: raise SystemExit('No assets downloaded')
           for s in errors:
               import shutil
               shutil.rmtree(root/s,ignore_errors=True)
