@@ -93,6 +93,18 @@ jobs:
               import shutil
               shutil.rmtree(root/s,ignore_errors=True)
           PY
+      - name: Optimise Jacaranda geometry for web rendering
+        run: |
+          set -e
+          DIR=/tmp/botanical-assets/jacaranda_tree
+          if [ -f "$DIR/model.gltf" ]; then
+            npx --yes @gltf-transform/cli@4.2.1 optimize "$DIR/model.gltf" /tmp/jacaranda.glb --compress meshopt --simplify-ratio 0.12 --simplify-error 0.015 --texture-compress webp
+            test "$(stat -c%s /tmp/jacaranda.glb)" -lt 95000000
+            rm "$DIR/model.gltf" "$DIR/jacaranda_tree.bin"
+            rm -rf "$DIR/textures"
+            mv /tmp/jacaranda.glb "$DIR/model.glb"
+            ls -lh "$DIR/model.glb"
+          fi
       - name: Publish cached assets on separate branch
         run: |
           git config user.name 'github-actions[bot]'
