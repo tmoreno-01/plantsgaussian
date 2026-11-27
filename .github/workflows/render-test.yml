@@ -1,0 +1,34 @@
+name: Browser rendering smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths: ['index.html','.github/workflows/render-test.yml']
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify real WebGL frame
+        run: |
+          npm install --no-save playwright-core
+          python3 -m http.server 8080 >/tmp/kelp-server.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+          const page=await browser.newPage({viewport:{width:800,height:520},deviceScaleFactor:1});
+          const errors=[];
+          page.on('pageerror',e=>errors.push(e.message));
+          page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+          await page.goto('http://127.0.0.1:8080/',{waitUntil:'domcontentloaded',timeout:60000});
+          await page.waitForSelector('#load.done',{timeout:90000,state:'attached'});
+          await page.screenshot({path:'kelp-preview.jpg',type:'jpeg',quality:65,timeout:60000});
+          console.log('BROWSER_ERRORS',JSON.stringify(errors));
+          await browser.close();
+          if(errors.length)process.exitCode=1;
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kelp-preview
+          path: kelp-preview.jpg
