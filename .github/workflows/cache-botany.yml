@@ -82,37 +82,39 @@ jobs:
                       except Exception as e: print('Optional alpha',u,e,flush=True)
               print('DONE',slug, len(doc.get('meshes',[])), 'meshes')
           errors=[]
-          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-              futures={ex.submit(model,s):s for s in ['island_tree_02','grass_medium_01','grass_medium_02','moss_01','fern_02','jacaranda_tree']}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+              futures={ex.submit(model,s):s for s in ['island_tree_02','grass_medium_01','grass_medium_02','moss_01','fern_02','shrub_01','shrub_02','shrub_03','shrub_04','celandine_01','nettle_plant','calathea_orbifolia_01','flower_gazania','flower_heliophila','pine_sapling_small']}
               for f in concurrent.futures.as_completed(futures):
                   try:f.result()
                   except Exception as e: print('ERROR',futures[f],e);errors.append(futures[f])
           (root/'manifest.json').write_text(json.dumps({'failed':errors,'source':'Poly Haven CC0','ready':[p.name for p in root.iterdir() if p.is_dir() and (p/'model.gltf').exists() and p.name not in errors]}))
-          if len(errors)==6: raise SystemExit('No assets downloaded')
+          if len(errors)==15: raise SystemExit('No assets downloaded')
           for s in errors:
               import shutil
               shutil.rmtree(root/s,ignore_errors=True)
           PY
-      - name: Optimise Jacaranda geometry for web rendering
+      - name: Keep cache within GitHub file limits
         run: |
-          set -e
-          DIR=/tmp/botanical-assets/jacaranda_tree
-          if [ -f "$DIR/model.gltf" ]; then
-            npx --yes @gltf-transform/cli@4.2.1 optimize "$DIR/model.gltf" /tmp/jacaranda.glb --compress meshopt --simplify-ratio 0.12 --simplify-error 0.015 --texture-compress webp
-            test "$(stat -c%s /tmp/jacaranda.glb)" -lt 95000000
-            rm "$DIR/model.gltf" "$DIR/jacaranda_tree.bin"
-            rm -rf "$DIR/textures"
-            mv /tmp/jacaranda.glb "$DIR/model.glb"
-            ls -lh "$DIR/model.glb"
-          fi
+          python - <<'PY'
+          import pathlib,json,shutil
+          root=pathlib.Path('/tmp/botanical-assets')
+          manifest=json.loads((root/'manifest.json').read_text())
+          for d in root.iterdir():
+              if d.is_dir() and any(p.stat().st_size>95000000 for p in d.rglob('*') if p.is_file()):
+                  print('Skipping oversized model',d.name)
+                  manifest['failed'].append(d.name)
+                  if d.name in manifest['ready']: manifest['ready'].remove(d.name)
+                  shutil.rmtree(d)
+          (root/'manifest.json').write_text(json.dumps(manifest))
+          PY
       - name: Publish cached assets on separate branch
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch origin refs/heads/botanical-assets:refs/remotes/origin/botanical-assets || true
-          git checkout --orphan botanical-assets
-          git rm -rf .
+          git checkout -B botanical-assets origin/botanical-assets
+          # Preserve every previously verified bundle; add or refresh only successful downloads.
           cp -a /tmp/botanical-assets/. .
           git add .
-          git commit -m 'Cache complete licensed botanical model bundles'
-          git push --force-with-lease origin HEAD:refs/heads/botanical-assets
+          git diff --cached --quiet || git commit -m 'Cache complete licensed botanical model bundles'
+          git push origin HEAD:refs/heads/botanical-assets
