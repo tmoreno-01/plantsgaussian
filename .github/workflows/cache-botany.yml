@@ -61,14 +61,25 @@ jobs:
                       except Exception as e: print('RETRY',source,str(e),flush=True)
                   raise RuntimeError('Missing dependency '+slug+' '+uri)
               with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex: list(ex.map(download,files))
-              for label in ('alpha','leaves_alpha','branches_diff','leaves_diff'):
-                  try:
-                      data=info.get(label,{}).get('1k',{})
-                      item=data.get('png') or data.get('jpg')
-                      if item and 'url' in item:
-                          suffix=pathlib.Path(urllib.parse.urlsplit(item['url']).path).suffix
-                          (out/(label+suffix)).write_bytes(get(item['url']))
-                  except Exception as e: print('Optional texture',slug,label,e)
+              # glTF uses JPEG diffuse images, so separately retain original opacity maps.
+              def find_urls(obj):
+                  if isinstance(obj,dict):
+                      u=obj.get('url')
+                      if isinstance(u,str): yield u
+                      for v in obj.values(): yield from find_urls(v)
+                  elif isinstance(obj,list):
+                      for v in obj: yield from find_urls(v)
+              for label in ('alpha','leaves_alpha'):
+                  filename=slug+'_'+label+'_1k.png'
+                  urls=[u for u in find_urls(info) if pathlib.PurePosixPath(urllib.parse.urlsplit(u).path).name==filename]
+                  urls += ['https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/'+slug+'/textures/'+filename,'https://dl.polyhaven.org/file/ph-assets/Models/blend/'+slug+'/textures/'+filename]
+                  for u in dict.fromkeys(urls):
+                      try:
+                          data=get(u)
+                          if not data.startswith(b'\x89PNG'): raise ValueError('Not PNG')
+                          (out/(label+'.png')).write_bytes(data)
+                          print('ALPHA',slug,label,len(data),flush=True);break
+                      except Exception as e: print('Optional alpha',u,e,flush=True)
               print('DONE',slug, len(doc.get('meshes',[])), 'meshes')
           errors=[]
           with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
@@ -86,6 +97,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin refs/heads/botanical-assets:refs/remotes/origin/botanical-assets || true
           git checkout --orphan botanical-assets
           git rm -rf .
           cp -a /tmp/botanical-assets/. .
