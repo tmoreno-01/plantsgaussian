@@ -3,84 +3,174 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Unnatural Selection — LifeAfterLogic</title>
+<title>Peristalsis — LifeAfterLogic</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:white;color:#252a24;font-family:Arial,Helvetica,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#fff;z-index:5;transition:opacity .3s;gap:14px;font-size:12px;letter-spacing:.08em}#loading.done{opacity:0;pointer-events:none}#loading small{color:#777;font-size:11px;letter-spacing:0;max-width:80vw}#progress{height:2px;background:#eee;width:180px;margin:auto}#bar{height:100%;background:#52654b;width:0;transition:width .25s}header{position:fixed;top:25px;left:27px;pointer-events:none}h1{font-weight:400;font-size:clamp(21px,3vw,38px);letter-spacing:-.06em;margin:5px 0}.micro{font-size:10px;text-transform:uppercase;letter-spacing:.14em}#status{font-size:11px;color:#777;margin-top:9px;max-width:70vw}footer{position:fixed;left:27px;right:27px;bottom:23px;display:flex;justify-content:space-between;align-items:end;gap:10px;pointer-events:none}button,details,a{pointer-events:auto}button{border:1px solid #ddd;background:#fff;color:#242924;border-radius:24px;padding:9px 13px;font:11px Arial;cursor:pointer}button:hover{background:#f3f3f3}button:disabled{opacity:.4}#controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}details{max-width:270px;font-size:10px;line-height:1.45}summary{cursor:pointer}a{color:inherit}@media(max-width:650px){header{top:17px;left:17px}footer{left:17px;right:17px;bottom:17px}.hint{display:none}button{padding:8px 10px}}
-</style>
+header{mix-blend-mode:normal;color:#edf5dc;text-shadow:0 1px 6px #0b1b0d}#status{color:#d4e1c7;max-width:50vw}footer{color:#edf5dc;text-shadow:0 1px 5px #091808}button{background:#132717b8;border-color:#d0e5bd44;color:#f4f9ee;backdrop-filter:blur(8px)}button:hover{background:#29412a}details{background:#102312b3;border-radius:8px;padding:5px 8px}canvas{cursor:grab}canvas:active{cursor:grabbing}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="loading"><div>UNNATURAL SELECTION / 010</div><div id="progress"><div id="bar"></div></div><small id="loadingText">Assembling a botanical structure…</small></div>
-<header><div class="micro">LifeAfterLogic / study 010</div><h1>Unnatural Selection.</h1><div id="status" aria-live="polite">Loading vegetation</div></header>
-<footer><div><div class="micro hint">Drag to look around · scroll to enter the vegetation · double-click to travel</div><details><summary>Assets / method</summary>Photographic-textured tree, grasses, moss and ferns: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. A spatial field of instanced plants in every orientation, with additional detail streamed as you explore. No ground, no enclosing surface, no fixed up direction. The scene is finite but immersive.</details></div><div id="controls"><button id="reset">Reset</button><button id="orbit">Orbit: off</button><button id="detail">Detail: auto</button><button id="motion">Growth: on</button></div></footer>
+<div id="loading"><div>PERISTALSIS / 011</div><div id="progress"><div id="bar"></div></div><small id="loadingText">Growing an impossible passage…</small></div>
+<header><div class="micro">LifeAfterLogic / study 011</div><h1>Peristalsis.</h1><div id="status" aria-live="polite">Loading vegetation</div></header>
+<footer><div><div class="micro hint">Drag to look · scroll to change speed · space to pause</div><details><summary>Assets / method</summary>Original textured vegetation from <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> (CC0). A continuously recycled botanical passage with GPU-driven spatial folds, twisting root networks, and changing plant distributions. Geometry-based rendering, not a trained Gaussian scan.</details></div><div id="controls"><button id="reset">Reset</button><button id="orbit">Travel: on</button><button id="detail">Detail: auto</button><button id="motion">Folds: wild</button></div></footer>
 <script type="module">
 import * as T from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const $=id=>document.getElementById(id),mobile=matchMedia('(pointer:coarse)').matches;
-const ASSETS='https://raw.githubusercontent.com/tmoreno-01/plantsgaussian/botanical-assets/',ALT='https://cdn.jsdelivr.net/gh/tmoreno-01/plantsgaussian@botanical-assets/';
-const scene=new T.Scene();scene.background=new T.Color(0xf7fff4);scene.fog=new T.FogExp2(0xf0f9e7,.043);
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=1.05;document.body.prepend(renderer.domElement);
-const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.035,100);
-const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.075;orbit.minDistance=.2;orbit.maxDistance=25;orbit.autoRotateSpeed=.35;orbit.enablePan=true;orbit.zoomToCursor=true;orbit.panSpeed=.8;
-const root=new T.Group();scene.add(root);root.rotation.set(.04,.05,-.08);
-function reset(){focus=null;camera.position.set(.3,.25,1.0);orbit.target.set(.1,.05,-2.1);orbit.update()}
-scene.add(new T.HemisphereLight(0xe7f3ff,0x839476,2.25));const key=new T.DirectionalLight(0xf6fcff,2.55);key.position.set(-5,9,7);scene.add(key);const rim=new T.DirectionalLight(0xe2ffcd,1.25);rim.position.set(6,-3,-7);scene.add(rim);const fill=new T.DirectionalLight(0xc8e0ff,.75);fill.position.set(-6,-5,3);scene.add(fill);
-const UP=new T.Vector3(0,1,0),TAU=Math.PI*2,COUNT=mobile?22:38;const windTime={value:0};
+const HOST='https://raw.githubusercontent.com/tmoreno-01/plantsgaussian/botanical-assets/',ALT='https://cdn.jsdelivr.net/gh/tmoreno-01/plantsgaussian@botanical-assets/';
+const scene=new T.Scene();scene.background=new T.Color(0x172e1e);scene.fog=new T.FogExp2(0x294831,.040);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.75));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;document.body.prepend(renderer.domElement);
+const camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.035,80);scene.add(camera);
+const hemi=new T.HemisphereLight(0xe2ffef,0x38532c,2.0);scene.add(hemi);
+const sun=new T.DirectionalLight(0xf4ffd9,2.5);sun.position.set(-4,8,-12);scene.add(sun);
+const rim=new T.DirectionalLight(0x9eddd4,1.25);rim.position.set(6,-5,3);scene.add(rim);
+const lamp=new T.PointLight(0xf7ffdf,22,15,1.35);lamp.position.set(0,1.1,-1.3);camera.add(lamp);
+const SPAN=64,TAU=Math.PI*2,UP=new T.Vector3(0,1,0),uTime={value:0},uTravel={value:0},uFold={value:1};
+let time=0,travel=0,speed=2.05,playing=true,folds=1,tier=0,yaw=0,pitch=0,yawTarget=0,pitchTarget=0,ready=false;
+const bundles=new Map(),jobs=new Map(),layers=new Map(),loaded=new Set(),failed=new Set();
 const configs=[
-{id:'grass_medium_01',name:'Meadow grass',alpha:'alpha.png',n:mobile?58:110,h:[.28,.72],variants:4},
-{id:'grass_medium_02',name:'Wild grass',alpha:'alpha.png',n:mobile?44:85,h:[.25,.62],variants:4},
-{id:'moss_01',name:'Moss',alpha:'alpha.png',n:mobile?185:380,h:[.095,.25],variants:4},
-{id:'fern_02',name:'Ferns',alpha:'alpha.png',n:mobile?8:15,h:[.50,1.25],variants:4},
-{id:'shrub_01',name:'Flowering shrub',alpha:'alpha.png',n:mobile?4:8,h:[.5,1.4],variants:3,extra:true},
-{id:'shrub_02',name:'Narrowleaf shrub',alpha:'alpha.png',n:mobile?4:8,h:[.45,1.15],variants:3,extra:true},
-{id:'shrub_03',name:'Seed-spike shrub',alpha:'alpha.png',n:mobile?4:8,h:[.35,.9],variants:3,extra:true},
-{id:'shrub_04',name:'Glossy shrub',alpha:'alpha.png',n:mobile?4:8,h:[.55,1.5],variants:4,extra:true},
-{id:'celandine_01',name:'Celandine',alpha:'alpha.png',n:mobile?4:10,h:[.27,.65],variants:3,extra:true},
-{id:'nettle_plant',name:'Nettles',alpha:'alpha.png',n:mobile?4:9,h:[.38,.95],variants:3,extra:true},
-{id:'calathea_orbifolia_01',name:'Calathea',alpha:'alpha.png',n:mobile?2:5,h:[.7,1.5],variants:2,extra:true},
-{id:'flower_gazania',name:'Gazania',alpha:'alpha.png',n:mobile?3:7,h:[.25,.55],variants:3,extra:true},
-{id:'flower_heliophila',name:'Heliophila',alpha:'alpha.png',n:mobile?4:8,h:[.25,.65],variants:3,extra:true},
-{id:'pine_sapling_small',name:'Pine saplings',alpha:'leaves_alpha.png',n:mobile?1:2,h:[.75,1.7],variants:2,extra:true}
+{id:'moss_01',name:'Moss',n:mobile?4200:9200,h:[.12,.37],variants:4,kind:'carpet'},
+{id:'grass_medium_01',name:'Meadow grass',n:mobile?800:2100,h:[.30,1.05],variants:4,kind:'grass'},
+{id:'grass_medium_02',name:'Wild grass',n:mobile?650:1600,h:[.28,.9],variants:4,kind:'grass'},
+{id:'fern_02',name:'Ferns',n:mobile?160:370,h:[.65,1.8],variants:4,kind:'large'},
+{id:'shrub_01',name:'Shrubs I',n:mobile?60:160,h:[.58,1.8],variants:3,kind:'large'},
+{id:'shrub_02',name:'Shrubs II',n:mobile?60:160,h:[.55,1.6],variants:3,kind:'large'},
+{id:'shrub_03',name:'Shrubs III',n:mobile?45:130,h:[.5,1.5],variants:3,kind:'large'},
+{id:'shrub_04',name:'Shrubs IV',n:mobile?65:170,h:[.60,1.7],variants:3,kind:'large'},
+{id:'calathea_orbifolia_01',name:'Calathea',n:mobile?42:110,h:[.85,2.0],variants:3,kind:'large'},
+{id:'nettle_plant',name:'Nettles',n:mobile?90:230,h:[.5,1.4],variants:3,kind:'grass'},
+{id:'celandine_01',name:'Celandine',n:mobile?105:240,h:[.3,.75],variants:3,kind:'flower'},
+{id:'flower_gazania',name:'Gazania',n:mobile?75:190,h:[.32,.78],variants:3,kind:'flower'},
+{id:'flower_heliophila',name:'Heliophila',n:mobile?70:180,h:[.42,1.10],variants:3,kind:'flower'},
+{id:'pine_sapling_small',name:'Pine saplings',n:mobile?16:35,h:[.8,2.05],variants:2,kind:'large',optionalMask:true},
+{id:'jacaranda_tree',name:'Jacaranda',n:mobile?2:4,h:[2.0,3.0],kind:'tree',file:'model.glb',alpha:'leaves_alpha.png'},
+{id:'island_tree_02',name:'Coastal tree',n:mobile?2:4,h:[2.3,3.25],kind:'tree',alpha:'leaves_alpha.png'}
 ];
-const bundles=new Map(),modules=[],loaded=new Set(),failed=new Set();let treeBundle=null,tier=0,motion=true,loadedCount=0;
 function rng(s){return()=>{let t=s+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-// Irregular thickets occupy a full volume around the viewer, not a closed ring.
-const worldRandom=rng(991827),axes=[];
-for(let i=0;i<COUNT;i++){const u=(i+.5)/COUNT,phi=i*2.3999632297+(worldRandom()-.5)*.45,v=2*u-1,dir=new T.Vector3(Math.sqrt(1-v*v)*Math.cos(phi),v,Math.sqrt(1-v*v)*Math.sin(phi));const distance=3.2+worldRandom()*5.1;const center=dir.multiplyScalar(distance);const axis=new T.Vector3(worldRandom()-.5,worldRandom()-.5,worldRandom()-.5).normalize(),side=new T.Vector3().crossVectors(axis,Math.abs(axis.y)>.85?new T.Vector3(1,0,0):UP).normalize(),other=new T.Vector3().crossVectors(axis,side).normalize();
- const group=new T.Group();group.position.copy(center);root.add(group);const m={i,t:worldRandom()*TAU,center,tangent:axis,side,other,radius:1.15+worldRandom()*.8,length:1.2+worldRandom()*1.6,group,base:new T.Group(),detail:null,micro:null,trees:[],active:false};modules.push(m);group.add(m.base)}
-function surface(m,u,a){const bend=Math.sin(u*2.8+m.t)*.8;const center=m.tangent.clone().multiplyScalar(u*m.length).addScaledVector(m.side,bend).addScaledVector(m.other,.36*Math.sin(u*3.8+m.t));const n=m.side.clone().multiplyScalar(Math.cos(a)).addScaledVector(m.other,Math.sin(a));const rad=m.radius*(.52+.45*Math.cos(u*1.15))*(.76+.24*Math.cos(a*3+u*5+m.t));const p=center.addScaledVector(n,rad);n.addScaledVector(m.tangent,.5*Math.sin(u*4+a*2+m.t)).normalize();return{p,n}}
-function status(){const all=configs.length+1,finished=loaded.size+failed.size;$('bar').style.width=(100*finished/all)+'%';$('loadingText').textContent=(loaded.size?[...loaded].join(' / ')+' loaded':'Loading botanical assets…');const visible=modules.filter(m=>m.detail?.visible).length;$('status').textContent=(loaded.size?[...loaded].join(' · '):'Loading models')+(visible?' · '+visible+' close-up gardens':'')+(failed.size?' · unavailable: '+[...failed].join(', '):'');if((loaded.has('Ferns')&&loaded.has('Meadow grass')&&loaded.has('Moss'))||finished===all)$('loading').classList.add('done');}
-async function bundle(cfg){if(bundles.has(cfg.id))return bundles.get(cfg.id);const promise=(async()=>{let err;for(const host of [ASSETS,ALT]){try{const prefix=host+cfg.id+'/';const [gltf,mask]=await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(prefix+(cfg.id==='jacaranda_tree'?'model.glb':'model.gltf')),new T.TextureLoader().loadAsync(prefix+cfg.alpha).catch(()=>null)]);if(!mask)throw Error('Missing botanical opacity texture');mask.flipY=false;mask.colorSpace=T.NoColorSpace;mask.wrapS=mask.wrapT=T.RepeatWrapping;mask.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());mask.needsUpdate=true;gltf.scene.updateMatrixWorld(true);const parts=[];gltf.scene.traverse(p=>{if(p.isMesh&&p.geometry?.attributes.position)parts.push(p)});if(!parts.length)throw Error('Empty model');return{scene:gltf.scene,parts,mask,cfg}}catch(e){err=e;console.warn(cfg.id,host,e)}}throw err})();bundles.set(cfg.id,promise);return promise}
-function material(src,mask,leaf,bend=false){const m=src.clone();if(leaf){const a=mask.clone();if(m.map){a.offset.copy(m.map.offset);a.repeat.copy(m.map.repeat);a.center.copy(m.map.center);a.rotation=m.map.rotation;a.wrapS=m.map.wrapS;a.wrapT=m.map.wrapT;a.channel=m.map.channel;a.updateMatrix();}a.needsUpdate=true;m.alphaMap=a;m.alphaTest=.46;m.transparent=false;m.depthWrite=true;m.side=T.DoubleSide;m.shadowSide=T.DoubleSide;m.metalness=0;m.roughness=Math.max(.65,m.roughness??.8);m.color.multiply(new T.Color().setRGB(1.00,1.12,.89));m.emissive=new T.Color(0x132a0d);m.emissiveIntensity=.07;}if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(leaf&&bend){m.onBeforeCompile=shader=>{shader.uniforms.uWindTime=windTime;shader.vertexShader='uniform float uWindTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec3 instanceOrigin=instanceMatrix[3].xyz;\nfloat phase=dot(instanceOrigin,vec3(2.1,3.7,1.8));\nfloat flex=position.y*0.19;\ntransformed.x+=flex*sin(uWindTime*1.24+phase+position.y*3.0);\ntransformed.z+=flex*cos(uWindTime*0.91+phase*1.7);\n#endif');};m.customProgramCacheKey=()=> 'botanical-wind-1';}m.needsUpdate=true;return m}
-const MAT=new T.Matrix4(),ROT=new T.Quaternion(),SPIN=new T.Quaternion(),SCALE=new T.Vector3(),POS=new T.Vector3(),TINT=new T.Color();
-function plantSpots(m,cfg,level){const random=rng(1637+m.i*931+cfg.id.length*317+level*9293),spots=[],density=tier===2?1.35:tier===1?.58:1;const n=Math.round(cfg.n*density*(level===0?1:level===1?.55:.32));
-for(let i=0;i<n;i++){const t=(random()-.5)*2.4,a=random()*TAU,s=surface(m,t,a);const patch=.86+.13*Math.sin(t*7+a*3)+.06*Math.cos(a*7-m.t);if(cfg.id!=='moss_01'&&random()>patch)continue;
-let h=(cfg.h[0]+random()*(cfg.h[1]-cfg.h[0]))*(level===0?1:level===1?.45:.19);
-const wobble=.21*Math.sin(t*11+a*15);s.p.addScaledVector(s.n,wobble);s.n.add(new T.Vector3((random()-.5)*1.3,(random()-.5)*1.3,(random()-.5)*1.3)).normalize();
-spots.push({p:s.p,n:s.n,h,spin:random()*TAU,v:random(),brightness:.85+random()*.25});}return spots}
-function addPlants(target,m,cfg,b,level=0){if(cfg.extra&&((m.i*7+cfg.id.split('').reduce((s,c)=>s+c.charCodeAt(0),0))%11)>5)return;const spots=plantSpots(m,cfg,level),parts=b.parts,rand=rng(m.i*349+cfg.id.length*31+level*811),variants=[];const count=Math.min(cfg.variants,parts.length,mobile?1:2);const start=Math.floor(rand()*parts.length);for(let i=0;i<count;i++)variants.push(parts[(start+i)%parts.length]);const bins=variants.map(()=>[]);for(const s of spots)bins[Math.min(bins.length-1,Math.floor(s.v*bins.length))].push(s);
-for(let i=0;i<variants.length;i++){const p=variants[i],items=bins[i];if(!items.length)continue;p.geometry.computeBoundingBox();const box=p.geometry.boundingBox,size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());if(size.y<.00001)continue;const offset=new T.Matrix4().makeTranslation(-c.x,-box.min.y,-c.z);const mats=(Array.isArray(p.material)?p.material:[p.material]).map(x=>material(x,b.mask,true,true));const inst=new T.InstancedMesh(p.geometry,Array.isArray(p.material)?mats:mats[0],items.length);
-for(let j=0;j<items.length;j++){const s=items[j],k=s.h/size.y;ROT.setFromUnitVectors(UP,s.n);SPIN.setFromAxisAngle(UP,s.spin);ROT.multiply(SPIN);SCALE.set(k*(.8+s.v*.45),k,k*(1.15-s.v*.35));POS.copy(s.p);MAT.compose(POS,ROT,SCALE).multiply(offset);inst.setMatrixAt(j,MAT);TINT.setRGB(s.brightness*.97,s.brightness*1.03,s.brightness*.93);inst.setColorAt(j,TINT)}inst.instanceMatrix.needsUpdate=true;inst.instanceColor.needsUpdate=true;inst.computeBoundingSphere();target.add(inst)}}
-function treeTemplate(b){const box=new T.Box3().setFromObject(b.scene),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());let bx=0,bz=0,n=0;const v=new T.Vector3();for(const p of b.parts){const mats=Array.isArray(p.material)?p.material:[p.material];if(mats.some(x=>/leaf|leaves|foliage/i.test(x.name)))continue;const attr=p.geometry.attributes.position;for(let j=0;j<attr.count;j++){v.fromBufferAttribute(attr,j).applyMatrix4(p.matrixWorld);if(v.y<box.min.y+size.y*.065){bx+=v.x;bz+=v.z;n++}}}if(!n){bx=center.x;bz=center.z;n=1}const pivot=new T.Group();pivot.position.set(-bx/n,-box.min.y,-bz/n);for(const p of b.parts){const mats=(Array.isArray(p.material)?p.material:[p.material]).map(x=>material(x,b.mask,/leaf|leaves|foliage/i.test(x.name)));const part=new T.Mesh(p.geometry,Array.isArray(p.material)?mats:mats[0]);part.matrixAutoUpdate=false;part.matrix.copy(p.matrixWorld);pivot.add(part)}return {pivot,height:size.y}}
-function trees(b){const temp=treeTemplate(b);const spots=mobile?[0,6,13]:[0,7,14,21,29,35];for(let j=0;j<spots.length;j++){const m=modules[spots[j]],a=j*2.39996+.4,s=surface(m,.22,a),plant=new T.Group();plant.position.copy(s.p);plant.quaternion.setFromUnitVectors(UP,s.n);plant.rotateY(j*1.83);const h=j===0?3.7:j%2?2.65:3.2;plant.scale.setScalar(h/temp.height);plant.add(temp.pivot.clone(true));m.group.add(plant);m.trees.push(plant)}}
-function disposeGroup(g){if(!g)return;g.traverse(o=>{if(o.isInstancedMesh){o.dispose?.();for(const m of Array.isArray(o.material)?o.material:[o.material]){m.alphaMap?.dispose();m.dispose()}}});g.removeFromParent()}
-function buildBase(m){disposeGroup(m.base);m.base=new T.Group();m.group.add(m.base);for(const cfg of configs){const b=bundles.get(cfg.id);if(b?.parts)addPlants(m.base,m,cfg,b,0)}}
-function buildDetail(m,level){const g=new T.Group();g.visible=false;m.group.add(g);for(const cfg of configs){const b=bundles.get(cfg.id);if(b?.parts)addPlants(g,m,cfg,b,level)}return g}
-async function loadAll(){const loadOne=async cfg=>{try{const b=await bundle(cfg);bundles.set(cfg.id,b);for(const m of modules)addPlants(m.base,m,cfg,b);loaded.add(cfg.name)}catch(e){failed.add(cfg.name);console.error(e)}status()};const jobs=configs.filter(c=>!c.extra).map(loadOne);jobs.push((async()=>{const extra=configs.filter(c=>c.extra);for(let i=0;i<extra.length;i+=3)await Promise.allSettled(extra.slice(i,i+3).map(loadOne))})());jobs.push((async()=>{for(const id of ['island_tree_02','jacaranda_tree']){try{const b=await bundle({id,alpha:'leaves_alpha.png'});treeBundle=b;trees(b);loaded.add(id==='jacaranda_tree'?'Jacaranda trees':'Coastal trees');status();return}catch(e){console.warn('Tree fallback',id,e)}}failed.add('Trees');status()})());await Promise.allSettled(jobs);$('detail').disabled=false;status()}
+function hash(s){return [...s].reduce((a,b)=>Math.imul(a^b.charCodeAt(0),16777619),2166136261)>>>0}
+const deformation=`
+uniform float uTime;uniform float uTravel;uniform float uFold;
+const float PERIOD=64.0;const float PI2=6.28318530718;
+float phaseAt(float d){return (d+uTravel)*PI2/PERIOD;}
+vec2 spine(float d){
+ float p=phaseAt(d),t=uTime;
+ return vec2(2.10*sin(p*3.0+t*.19)+.95*sin(p*7.0-t*.27),1.55*cos(p*4.0-t*.16)+.65*sin(p*9.0+t*.23));
+}
+float twistAt(float d){float p=phaseAt(d);return uFold*(.90*sin(p*3.0+uTime*.32)+.75*sin(p*5.0-uTime*.18)+.26*sin(p*11.0+uTime*.42));}
+vec3 tunnelWarp(vec3 p,vec3 anchor){
+ float d=mod(-anchor.z-uTravel+7.0,PERIOD)-7.0-(p.z-anchor.z);
+ float s=phaseAt(d),t=uTime;
+ float r=length(p.xy),a=atan(p.y,p.x);
+ float twist=twistAt(d);
+ float turn=a+twist+uFold*.47*sin(3.0*a+s*7.0+t*.33);
+ float breathing=.95+uFold*(.18*sin(s*4.0-t*.38)+.10*cos(s*9.0+t*.31));
+ float fold=uFold*(.26*sin(2.0*a+s*6.0-t*.55)+.16*cos(5.0*a-s*11.0+t*.48));
+ float inward=uFold*.9*pow(.5+.5*sin(s*5.0+t*.24+2.0*a),5.0);
+ float rr=max(.16,r*(breathing+fold)-inward*clamp(r/4.0,0.0,1.0));
+ vec2 c=(spine(d)-spine(0.0))*(.45+.55*uFold);
+ float ripple=uFold*.72*sin(a*2.0+s*6.0+t*.39)*clamp(r/4.0,0.0,1.0);
+ return vec3(vec2(cos(turn),sin(turn))*rr+c,-d+ripple);
+}
+`;
+function warpMaterial(m,leaf=false,wind=0){
+ m.onBeforeCompile=shader=>{
+ shader.uniforms.uTime=uTime;shader.uniforms.uTravel=uTravel;shader.uniforms.uFold=uFold;
+ shader.vertexShader=deformation+'\n'+shader.vertexShader;
+ shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+#ifdef USE_INSTANCING
+ float flex=position.y*${wind.toFixed(3)};
+ float off=dot(instanceMatrix[3].xyz,vec3(2.3,1.7,.87));
+ transformed.x+=flex*sin(uTime*1.28+off+position.y*2.2);
+ transformed.z+=flex*cos(uTime*.91+off*1.3);
+#endif`);
+ shader.vertexShader=shader.vertexShader.replace('#include <defaultnormal_vertex>',`#include <defaultnormal_vertex>
+#ifdef USE_INSTANCING
+ vec3 rootP=instanceMatrix[3].xyz;
+ float rootD=mod(-rootP.z-uTravel+7.0,PERIOD)-7.0;
+ float spinN=twistAt(rootD);
+ vec3 wn=transpose(mat3(viewMatrix))*transformedNormal;
+ wn.xy=mat2(cos(spinN),sin(spinN),-sin(spinN),cos(spinN))*wn.xy;
+ transformedNormal=mat3(viewMatrix)*wn;
+#endif`);
+ shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`vec4 mvPosition=vec4(transformed,1.0);
+ vec3 anchor=vec3(0.0);
+ #ifdef USE_INSTANCING
+ anchor=instanceMatrix[3].xyz;
+ mvPosition=instanceMatrix*mvPosition;
+ #endif
+ vec3 warpedPosition=tunnelWarp(mvPosition.xyz,anchor);
+ mvPosition=modelViewMatrix*vec4(warpedPosition,1.0);
+ gl_Position=projectionMatrix*mvPosition;`);
+ shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','vec4 worldPosition=modelMatrix*vec4(warpedPosition,1.0);');
+ };m.customProgramCacheKey=()=> 'peristalsis-v1-'+wind.toFixed(3);m.needsUpdate=true;return m
+}
+function prepareMaterial(src,mask,leaf,wind){const m=src.clone();if(leaf){if(mask){const a=mask.clone();if(m.map){a.offset.copy(m.map.offset);a.repeat.copy(m.map.repeat);a.rotation=m.map.rotation;a.center.copy(m.map.center);a.wrapS=m.map.wrapS;a.wrapT=m.map.wrapT;a.channel=m.map.channel;a.updateMatrix()}a.needsUpdate=true;m.alphaMap=a;}m.alphaTest=.40;m.transparent=false;m.depthWrite=true;m.side=T.DoubleSide;m.metalness=0;m.roughness=Math.max(.62,m.roughness??.78);m.color.multiply(new T.Color().setRGB(1.01,1.09,.90));m.emissive=new T.Color(0x13280b);m.emissiveIntensity=.11}
+ if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return warpMaterial(m,leaf,wind)}
+async function getBundle(cfg){if(jobs.has(cfg.id))return jobs.get(cfg.id);const job=(async()=>{let error;for(const host of [HOST,ALT]){try{const prefix=host+cfg.id+'/',loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),tl=new T.TextureLoader();
+ const maskPromise=cfg.optionalMask?Promise.resolve(null):tl.loadAsync(prefix+(cfg.alpha||'alpha.png'));
+ const [gltf,mask]=await Promise.all([loader.loadAsync(prefix+(cfg.file||'model.gltf')),maskPromise]);if(mask){mask.flipY=false;mask.colorSpace=T.NoColorSpace;mask.wrapS=mask.wrapT=T.RepeatWrapping;mask.needsUpdate=true}
+ gltf.scene.updateMatrixWorld(true);const parts=[];gltf.scene.traverse(p=>{if(p.isMesh&&p.geometry?.attributes.position)parts.push(p)});if(!parts.length)throw Error('No meshes');return{gltf,mask,parts};
+ }catch(e){error=e;console.warn(cfg.id,e)}}throw error})();jobs.set(cfg.id,job);return job}
+const M=new T.Matrix4(),Q=new T.Quaternion(),SPIN=new T.Quaternion(),S=new T.Vector3(),P=new T.Vector3(),N=new T.Vector3(),C=new T.Color(),A=new T.Vector3();
+function rootRadius(a,d){return 4.8+.48*Math.sin(d*.32+a*3)+.35*Math.cos(d*.63-a*5)}
+function points(cfg,n){const r=rng(hash(cfg.id)),out=[];for(let i=0;i<n;i++){
+ const d=r()*SPAN,a=r()*TAU,zone=.5+.5*Math.sin(d*.39+a*2.6+hash(cfg.id)*.00001);
+ if(cfg.kind==='flower'&&r()>.35+.65*zone)continue;
+ let rad=rootRadius(a,d);if(cfg.kind==='carpet')rad-=r()*.27;else if(cfg.kind==='large')rad-=.15+r()*.3;else if(cfg.kind==='tree')rad+=.23;else rad-=r()*.65;
+ const p=new T.Vector3(Math.cos(a)*rad,Math.sin(a)*rad,-d),normal=new T.Vector3(-Math.cos(a),-Math.sin(a),(r()-.5)*(cfg.kind==='tree'?1.8:1.2)).normalize();
+ let height=cfg.h[0]+Math.pow(r(),.85)*(cfg.h[1]-cfg.h[0]);if(cfg.kind==='large'&&r()<.11)height*=1.45;
+ if(cfg.kind==='grass'&&r()<.18)height*=1.3;
+ out.push({p,n:normal,h:height,a:r()*TAU,v:r(),t:.77+r()*.32,zone});
+ }return out}
+function addLayer(cfg,b){const group=new T.Group(),density=tier===1?.58:tier===2?1.40:1,n=Math.round(cfg.n*density),spots=points(cfg,n),parts=b.parts;
+ if(cfg.kind==='tree'){
+ const bounds=new T.Box3().setFromObject(b.gltf.scene),sz=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3()),offset=new T.Matrix4().makeTranslation(-c.x,-bounds.min.y,-c.z);
+ for(const part of parts){const geometry=part.geometry.clone();geometry.applyMatrix4(part.matrixWorld);geometry.applyMatrix4(offset);const mats=(Array.isArray(part.material)?part.material:[part.material]).map(m=>prepareMaterial(m,b.mask,/leaf|leaves|foliage/i.test(m.name),0));const inst=new T.InstancedMesh(geometry,Array.isArray(part.material)?mats:mats[0],spots.length);inst.frustumCulled=false;
+ for(let j=0;j<spots.length;j++){const p=spots[j],k=p.h/sz.y;Q.setFromUnitVectors(UP,p.n);SPIN.setFromAxisAngle(UP,p.a);Q.multiply(SPIN);M.compose(p.p,Q,S.setScalar(k));inst.setMatrixAt(j,M)}inst.instanceMatrix.needsUpdate=true;group.add(inst)}
+ }else{
+ // Select individual species variants, preferring modest mesh sizes for distant copies.
+ const sorted=parts.slice().sort((a,b)=>a.geometry.attributes.position.count-b.geometry.attributes.position.count),chosen=sorted.slice(0,Math.min(cfg.variants||3,parts.length)),bins=chosen.map(()=>[]);
+ for(const p of spots)bins[Math.min(bins.length-1,Math.floor(p.v*bins.length))].push(p);
+ for(let i=0;i<chosen.length;i++){const part=chosen[i],bin=bins[i];if(!bin.length)continue;const geometry=part.geometry;geometry.computeBoundingBox();const box=geometry.boundingBox,size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());if(size.y<.00001)continue;
+ const offset=new T.Matrix4().makeTranslation(-center.x,-box.min.y,-center.z);
+ const mats=(Array.isArray(part.material)?part.material:[part.material]).map(m=>prepareMaterial(m,b.mask,!!b.mask||m.transparent||m.alphaTest>0,cfg.kind==='carpet'?.045:cfg.kind==='large'?.09:.16));
+ const inst=new T.InstancedMesh(geometry,Array.isArray(part.material)?mats:mats[0],bin.length);inst.frustumCulled=false;
+ for(let j=0;j<bin.length;j++){const p=bin[j],k=p.h/size.y;Q.setFromUnitVectors(UP,p.n);SPIN.setFromAxisAngle(UP,p.a);Q.multiply(SPIN);S.set(k*(.8+p.v*.4),k,k*(1.15-p.v*.3));M.compose(p.p,Q,S).multiply(offset);inst.setMatrixAt(j,M);C.setRGB(p.t*(.91+.11*p.zone),p.t*1.04,p.t*(.84+.12*p.zone));inst.setColorAt(j,C)}
+ inst.instanceMatrix.needsUpdate=true;inst.instanceColor.needsUpdate=true;group.add(inst)}
+ }scene.add(group);layers.set(cfg.id,group)
+}
+function disposeLayer(id){const g=layers.get(id);if(!g)return;scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh){o.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){m.alphaMap?.dispose();m.dispose()}if(id==='jacaranda_tree'||id==='island_tree_02')o.geometry.dispose()}});layers.delete(id)}
+// Twisting roots and creepers make the spatial folds readable even when looking sideways.
+const rootSegments=[],vineSegments=[];
+function line(a,b,rad,arr){arr.push({a,b,rad})}
+function roots(){const r=rng(7715);for(let j=0;j<(mobile?55:105);j++){const start=r()*SPAN,angle=r()*TAU,len=3+r()*9,turn=(r()-.5)*2.1,base=.035+r()*.115,arch=r()<.27,steps=Math.ceil(len*7);let prev;
+ for(let k=0;k<=steps;k++){const u=k/steps,d=start+len*u,a=angle+turn*u+.26*Math.sin(u*6+j),rr=rootRadius(a,d)-.18-(arch?2.7:1.0)*Math.pow(Math.sin(u*Math.PI),2);const p=new T.Vector3(Math.cos(a)*rr,Math.sin(a)*rr,-d);if(prev)line(prev,p,base*(.92-.6*u),rootSegments);prev=p;
+ if(k%9===0&&k>0&&k<steps&&r()<.6){const b=p.clone().add(new T.Vector3(-Math.cos(a)*(.25+r()*.9),-Math.sin(a)*(.25+r()*.9),-.3-r()*.6));line(p,b,base*.25,vineSegments)}
+ }}
+ for(let j=0;j<(mobile?24:50);j++){const d=r()*SPAN,a=r()*TAU,rr=rootRadius(a,d)-.3,len=1.4+r()*3.5;let prev;for(let k=0;k<25;k++){const u=k/24,aa=a+.2*Math.sin(u*8+j),radius=rr-len*u*.55,p=new T.Vector3(Math.cos(aa)*radius,Math.sin(aa)*radius,-d-u*len*.78);if(prev)line(prev,p,.022*(1-u*.8),vineSegments);prev=p;}}
+ function batch(arr,color){const g=new T.CylinderGeometry(1,1,1,7,1),m=warpMaterial(new T.MeshStandardMaterial({color,roughness:.97}),false,0),inst=new T.InstancedMesh(g,m,arr.length);inst.frustumCulled=false;
+ for(let i=0;i<arr.length;i++){const {a,b,rad}=arr[i];N.subVectors(b,a);Q.setFromUnitVectors(UP,A.copy(N).normalize());P.copy(a).add(b).multiplyScalar(.5);M.compose(P,Q,S.set(rad,N.length()*1.08,rad));inst.setMatrixAt(i,M);C.setRGB(.7+r()*.3,.72+r()*.25,.58+r()*.25);inst.setColorAt(i,C)}inst.instanceMatrix.needsUpdate=true;scene.add(inst);return m}
+ const bark=batch(rootSegments,0x756348);batch(vineSegments,0x4f762c);
+ new T.TextureLoader().load(HOST+'island_tree_02/textures/island_tree_02_diff_1k.jpg',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1,2);bark.map=t;bark.needsUpdate=true},undefined,()=>{});
+}
+roots();
+function status(){const total=configs.length,done=loaded.size+failed.size;$('bar').style.width=(done/total*100)+'%';$('loadingText').textContent=loaded.size?loaded.size+' botanical asset sets loaded':'Growing the passage…';$('status').textContent=loaded.size+' species sets · '+speed.toFixed(1)+' travel speed'+(failed.size?' · '+failed.size+' unavailable':'');if(loaded.has('Moss')&&(loaded.has('Meadow grass')||loaded.has('Wild grass'))&&loaded.has('Ferns')||done===total)$('loading').classList.add('done')}
+async function loadOne(cfg){try{const b=await getBundle(cfg);bundles.set(cfg.id,b);addLayer(cfg,b);loaded.add(cfg.name)}catch(e){failed.add(cfg.name);console.error(cfg.name,e)}status()}
+async function init(){await Promise.allSettled(configs.slice(0,4).map(loadOne));for(let i=4;i<configs.length;i+=3)await Promise.allSettled(configs.slice(i,i+3).map(loadOne));ready=true;$('detail').disabled=false;status()}
 $('detail').disabled=true;
-$('detail').onclick=()=>{tier=(tier+1)%3;$('detail').textContent='Detail: '+['auto','low','high'][tier];for(const m of modules){disposeGroup(m.detail);disposeGroup(m.micro);m.detail=m.micro=null;buildBase(m)}};
-$('reset').onclick=reset;$('orbit').onclick=()=>{orbit.autoRotate=!orbit.autoRotate;$('orbit').textContent='Orbit: '+(orbit.autoRotate?'on':'off')};$('motion').onclick=()=>{motion=!motion;$('motion').textContent='Growth: '+(motion?'on':'off')};
-const ray=new T.Raycaster(),mouse=new T.Vector2(),world=new T.Vector3();let focus=null;reset();
-renderer.domElement.addEventListener('dblclick',e=>{mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);let best=null,min=Infinity;for(const m of modules){m.group.getWorldPosition(world);const d=ray.ray.distanceSqToPoint(world),ahead=world.clone().sub(ray.ray.origin).dot(ray.ray.direction);if(ahead>0&&d<min){min=d;best=m}}if(best&&min<3.5){const point=best.group.getWorldPosition(new T.Vector3()),dir=camera.position.clone().sub(point).normalize();focus={target:point,position:point.clone().addScaledVector(dir,1.65)}}});
-renderer.domElement.addEventListener('pointerdown',()=>focus=null);renderer.domElement.addEventListener('wheel',()=>focus=null,{passive:true});
-let time=0,last=performance.now(),check=0;const desired=new T.Vector3();
-renderer.setAnimationLoop(now=>{if(document.hidden){last=now;return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(motion)time+=dt;windTime.value=time;
-if(motion){for(const m of modules){const phase=m.t*3+time*.38,amp=.45+.11*Math.sin(m.t*5);desired.copy(m.center).addScaledVector(m.side,Math.sin(phase)*amp).addScaledVector(m.other,.28*Math.cos(phase*.83));m.group.position.lerp(desired,Math.min(1,dt*5));m.group.quaternion.setFromAxisAngle(m.tangent,.26*Math.sin(m.t*3-time*.21));m.group.scale.setScalar(1+.085*Math.sin(phase+.9));}root.rotation.y=.05+.09*Math.sin(time*.105)}
-if(focus){orbit.target.lerp(focus.target,.09);camera.position.lerp(focus.position,.09);if(camera.position.distanceTo(focus.position)<.025)focus=null}
-orbit.update();if(now-check>420){check=now;let nearest=null,near=Infinity;for(const m of modules){m.group.getWorldPosition(world);const d=camera.position.distanceTo(world);if(d<near){near=d;nearest=m}if(m.detail)m.detail.visible=d<5.8;if(m.micro)m.micro.visible=d<2.7;}if(loaded.size+failed.size===configs.length+1&&nearest&&near<5.4&&!nearest.detail){nearest.detail=buildDetail(nearest,1);nearest.detail.visible=true;}else if(loaded.size+failed.size===configs.length+1&&nearest&&near<2.55&&!nearest.micro){nearest.micro=buildDetail(nearest,2);nearest.micro.visible=true;}status()}
-renderer.render(scene,camera)});
+$('detail').onclick=()=>{if(!ready)return;tier=(tier+1)%3;$('detail').textContent='Detail: '+['auto','low','high'][tier];for(const cfg of configs){const b=bundles.get(cfg.id);if(b){disposeLayer(cfg.id);addLayer(cfg,b)}}};
+function toggle(){playing=!playing;$('orbit').textContent='Travel: '+(playing?'on':'off')}
+$('orbit').onclick=toggle;$('motion').onclick=()=>{folds=(folds+1)%3;$('motion').textContent='Folds: '+['calm','wild','extreme'][folds]};
+$('reset').onclick=()=>{travel=0;time=0;yawTarget=pitchTarget=yaw=pitch=0;speed=2.05;playing=true;$('orbit').textContent='Travel: on';status()};
+let pointer=null;const cvs=renderer.domElement;cvs.addEventListener('pointerdown',e=>{pointer={id:e.pointerId,x:e.clientX,y:e.clientY};cvs.setPointerCapture(e.pointerId)});cvs.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;yawTarget=T.MathUtils.clamp(yawTarget+(e.clientX-pointer.x)*.0035,-1.2,1.2);pitchTarget=T.MathUtils.clamp(pitchTarget+(e.clientY-pointer.y)*.0035,-.88,.88);pointer.x=e.clientX;pointer.y=e.clientY});function end(e){if(pointer?.id===e.pointerId)pointer=null}cvs.addEventListener('pointerup',end);cvs.addEventListener('pointercancel',end);
+cvs.addEventListener('wheel',e=>{e.preventDefault();speed=T.MathUtils.clamp(speed-e.deltaY*.004,.25,7);status()},{passive:false});
+addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}if(e.key==='ArrowUp')speed=Math.min(7,speed+.35);if(e.key==='ArrowDown')speed=Math.max(.25,speed-.35)});
+let last=performance.now();const look=new T.Vector3(),roll=new T.Quaternion(),Z=new T.Vector3(0,0,1);
+function spine(d){const p=(d+travel)*TAU/SPAN;return new T.Vector2(2.1*Math.sin(p*3+time*.19)+.95*Math.sin(p*7-time*.27),1.55*Math.cos(p*4-time*.16)+.65*Math.sin(p*9+time*.23))}
+renderer.setAnimationLoop(now=>{if(document.hidden){last=now;return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;time+=dt;if(playing)travel=(travel+dt*speed)%SPAN;uTime.value=time;uTravel.value=travel;uFold.value=T.MathUtils.lerp(uFold.value,[.12,1,1.46][folds],1-Math.exp(-dt*1.2));
+ yaw=T.MathUtils.lerp(yaw,yawTarget,1-Math.exp(-dt*6));pitch=T.MathUtils.lerp(pitch,pitchTarget,1-Math.exp(-dt*6));const next=spine(3.6).sub(spine(0)).multiplyScalar(.45+.55*uFold.value);
+ camera.position.set(.08*Math.sin(time*.41),.07*Math.cos(time*.36),0);look.set(next.x+Math.sin(yaw)*3.8,next.y+Math.sin(pitch)*3.8,-3.6*Math.cos(yaw));camera.lookAt(look);roll.setFromAxisAngle(Z,.15*uFold.value*Math.sin(travel*.23+time*.18));camera.quaternion.multiply(roll);renderer.render(scene,camera)});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-loadAll().catch(e=>{console.error(e);$('loading').classList.add('done');$('status').textContent='Model load failed: '+e.message});
+init().catch(e=>{console.error(e);$('loading').classList.add('done');$('status').textContent='Asset load failed: '+e.message});
 </script></body></html>
