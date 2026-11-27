@@ -10,21 +10,21 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="load">UNDERCURRENT / 013</div><div id="error"></div>
-<header><div class="micro">LifeAfterLogic / study 013</div><h1>Undercurrent.</h1><div id="status">Living river study</div></header>
-<footer><div class="micro hint">Drag to look · scroll to zoom · click water to disturb the current</div><div id="controls"><button id="reset">Reset</button><button id="flow">Current: gentle</button><button id="surface">Surface: on</button><button id="pause">Pause</button></div></footer>
+<div id="load">UNDERCURRENT / 014</div><div id="error"></div>
+<header><div class="micro">LifeAfterLogic / study 014</div><h1>Undercurrent.</h1><div id="status">Submerged kelp forest</div></header>
+<footer><div class="micro hint">Drag to look · scroll to zoom · tap to disturb the current</div><div id="controls"><button id="reset">Reset</button><button id="flow">Current: gentle</button><button id="surface">Light: on</button><button id="pause">Pause</button></div></footer>
 <script type="module">
 import * as T from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id),mobile=matchMedia('(pointer:coarse)').matches;
-const scene=new T.Scene();scene.background=new T.Color(0x243d32);
+const scene=new T.Scene();scene.background=new T.Color(0x244d43);scene.fog=new T.FogExp2(0x244d43,.105);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.85));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.prepend(renderer.domElement);
-const camera=new T.PerspectiveCamera(44,innerWidth/innerHeight,.08,90);
-const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.09;orbit.minPolarAngle=.06;orbit.maxPolarAngle=1.03;orbit.minDistance=6.0;orbit.maxDistance=25;orbit.enablePan=false;
-function reset(){camera.position.set(2.3,10.8,8.8);orbit.target.set(.3,.25,0);orbit.update()}reset();
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.85));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.prepend(renderer.domElement);
+const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.035,65);
+let yaw=.20,pitch=-.075,yawTarget=yaw,pitchTarget=pitch,zoom=68,zoomTarget=68;
+const look=new T.Vector3(),baseCamera=new T.Vector3(.0,1.32,1.3);
+function reset(){yaw=yawTarget=.20;pitch=pitchTarget=-.075;zoom=zoomTarget=68;camera.position.copy(baseCamera);camera.lookAt(0,1,-5);camera.fov=68;camera.updateProjectionMatrix()}reset();
 const U={time:{value:0},flow:{value:.85},hit:{value:new T.Vector3(0,0,-100)},hitTime:{value:-100}};
-const W=34,D=27,waterY=2.8,UP=new T.Vector3(0,1,0),TAU=Math.PI*2;
+const W=90,D=90,waterY=4.2,UP=new T.Vector3(0,1,0),TAU=Math.PI*2;
 function rng(seed){return()=>{let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const random=rng(43319);
 function bedHeight(x,z){return -.13+.10*Math.sin(x*.59+z*.24)+.085*Math.cos(z*.71-x*.29)+.045*Math.sin(x*1.5+z*1.9)}
@@ -32,12 +32,13 @@ const common=`
 float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+1.0),f.x),f.y);}
 float fbm(vec2 p){float f=0.0,a=.5;for(int i=0;i<4;i++){f+=a*noise2(p);p=mat2(1.6,-1.2,1.2,1.6)*p+7.1;a*=.5;}return f;}
-float caustic(vec2 p,float t){vec2 q=p*2.15+vec2(.13*t,-.07*t);float a=sin(q.x*1.72+sin(q.y*1.35+t*.57)*1.9);float b=sin(q.y*1.92+sin(q.x*1.27-t*.46)*1.6);float c=sin((q.x+q.y)*1.24+sin(q.x*.83-q.y*.6+t*.34));return pow(max(0.0,1.0-abs(a+b*.78+c*.64)),6.0);}
+float caustic(vec2 p,float t){vec2 q=p*1.7+vec2(.12*t,-.07*t);vec2 d=vec2(sin(q.y*1.2+t*.65)+sin(q.x*.65-q.y*.7-t*.36),cos(q.x*1.3-t*.42)+sin(q.y*.84+t*.28));vec2 a=q+d*.68;float s=abs(sin(a.x*2.1+sin(a.y*1.53)*1.5));float b=abs(sin(a.y*2.0+sin(a.x*1.6)*1.2));return pow(max(0.0,1.0-min(s,b)),10.0)*.63+pow(max(0.0,1.0-s*b),18.0)*.22;}
+vec3 waterFog(vec3 col,vec3 p){float d=length(cameraPosition-p);vec3 transmit=exp(-vec3(.175,.083,.095)*d);float light=.80+.20*smoothstep(0.0,4.2,p.y);return col*transmit+vec3(.026,.105,.090)*(1.0-transmit)*light;}
 `;
-const hemi=new T.HemisphereLight(0xd9e8d1,0x3a4d35,2.25);scene.add(hemi);
-const sun=new T.DirectionalLight(0xfff4d5,3.0);sun.position.set(-5,12,-3);scene.add(sun);
-const fill=new T.DirectionalLight(0x9acdc1,.65);fill.position.set(6,5,6);scene.add(fill);
-const groundGeo=new T.PlaneGeometry(W,D,100,80);groundGeo.rotateX(-Math.PI/2);
+const hemi=new T.HemisphereLight(0xd0eddf,0x3b5540,1.5);scene.add(hemi);
+const sun=new T.DirectionalLight(0xe8f7df,2.35);sun.position.set(-5,12,-3);scene.add(sun);
+const fill=new T.DirectionalLight(0x78bdb8,.7);fill.position.set(6,5,6);scene.add(fill);
+const groundGeo=new T.PlaneGeometry(W,D,160,160);groundGeo.rotateX(-Math.PI/2);
 const gp=groundGeo.attributes.position;for(let i=0;i<gp.count;i++)gp.setY(i,bedHeight(gp.getX(i),gp.getZ(i)));groundGeo.computeVertexNormals();
 const bedMat=new T.ShaderMaterial({uniforms:{uTime:U.time},vertexShader:`
 varying vec3 vWorld;varying vec3 vNormal;
@@ -45,137 +46,161 @@ void main(){vWorld=(modelMatrix*vec4(position,1.0)).xyz;vNormal=normalize(mat3(m
 `,fragmentShader:`
 uniform float uTime;varying vec3 vWorld;varying vec3 vNormal;
 `+common+`
-void main(){vec2 p=vWorld.xz;float broad=fbm(p*.62),grain=fbm(p*31.0),fine=noise2(p*145.0);float rip=sin(p.x*14.0+fbm(p*2.1)*5.0+p.y*3.0);vec3 mud=mix(vec3(.085,.108,.071),vec3(.27,.263,.17),broad);mud*=.65+grain*.56+fine*.13;mud*=.95+.05*rip;float cau=caustic(p,uTime);float n=max(.2,dot(normalize(vNormal),normalize(vec3(-.35,1.0,-.2))));vec3 col=mud*n+vec3(.15,.20,.115)*cau*.44;gl_FragColor=vec4(col,1.0);
+void main(){vec2 p=vWorld.xz;float broad=fbm(p*.62),grain=fbm(p*31.0),fine=noise2(p*145.0);float rip=sin(p.x*14.0+fbm(p*2.1)*5.0+p.y*3.0);vec3 mud=mix(vec3(.085,.108,.071),vec3(.27,.263,.17),broad);mud*=.65+grain*.56+fine*.13;mud*=.95+.05*rip;float cau=caustic(p,uTime);float n=max(.2,dot(normalize(vNormal),normalize(vec3(-.35,1.0,-.2))));vec3 col=mud*n+vec3(.15,.20,.115)*cau*.44;gl_FragColor=vec4(waterFog(col,vWorld),1.0);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
 scene.add(new T.Mesh(groundGeo,bedMat));
 // Smooth irregular river stones, modelled individually but instanced for performance.
-const stoneCount=mobile?2100:4700;
-const stoneGeos=[];for(let v=0;v<7;v++){const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position;const r=rng(799+v*119);const phase=r()*TAU;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.10*Math.sin(x*4.3+y*2.7+phase)+.075*Math.cos(z*5.2-x*3.1+phase);p.setXYZ(i,x*f,y*f,z*f)}g.computeVertexNormals();stoneGeos.push(g)}
+const stoneCount=mobile?1600:3600;
+const stoneGeos=[];for(let v=0;v<7;v++){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;const r=rng(799+v*119);const phase=r()*TAU;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.10*Math.sin(x*4.3+y*2.7+phase)+.075*Math.cos(z*5.2-x*3.1+phase);p.setXYZ(i,x*f,y*f,z*f)}g.computeVertexNormals();stoneGeos.push(g)}
 function riverStoneMaterial(){const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.91,metalness:0});mat.onBeforeCompile=s=>{s.uniforms.uTime=U.time;s.vertexShader='varying vec3 vStone;varying vec3 vLocal;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;\nvec4 stoneP=vec4(position,1.0);\n#ifdef USE_INSTANCING\nstoneP=instanceMatrix*stoneP;\n#endif\nvStone=(modelMatrix*stoneP).xyz;');s.fragmentShader='uniform float uTime;varying vec3 vStone;varying vec3 vLocal;\n'+common+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat mottled=fbm(vLocal.xz*6.0+vLocal.y*3.0);float fleck=noise2(vLocal.xz*90.0+vLocal.y*18.0);diffuseColor.rgb*=.58+mottled*.65+fleck*.11;');s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.065,.092,.047)*caustic(vStone.xz,uTime);')};mat.customProgramCacheKey=()=> 'riverstone-v1';return mat}
 const stoneMat=riverStoneMaterial(),matrix=new T.Matrix4(),q=new T.Quaternion(),p=new T.Vector3(),scale=new T.Vector3(),color=new T.Color();
 const rockColors=[0x737e72,0x877963,0x586961,0xa39980,0x6a6960,0x544a3b,0x85918a,0x9d9578];
-for(let v=0;v<stoneGeos.length;v++){const count=Math.floor(stoneCount/stoneGeos.length),mesh=new T.InstancedMesh(stoneGeos[v],stoneMat,count);for(let i=0;i<count;i++){const x=(random()-.5)*W,z=(random()-.5)*D,large=random()<.035,r=(large?.19:.025)+Math.pow(random(),2.6)*(large?.43:.18);p.set(x,bedHeight(x,z)+r*.12,z);q.setFromEuler(new T.Euler((random()-.5)*.4,random()*TAU,(random()-.5)*.3));scale.set(r*(.9+random()*.65),r*(.37+random()*.33),r*(.65+random()*.6));matrix.compose(p,q,scale);mesh.setMatrixAt(i,matrix);color.setHex(rockColors[Math.floor(random()*rockColors.length)]);color.multiplyScalar(.7+random()*.5);mesh.setColorAt(i,color)}mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh)}
+for(let v=0;v<stoneGeos.length;v++){const count=Math.floor(stoneCount/stoneGeos.length),mesh=new T.InstancedMesh(stoneGeos[v],stoneMat,count);for(let i=0;i<count;i++){const x=(random()-.5)*30,z=(random()-.5)*30,large=random()<.055,r=(large?.19:.025)+Math.pow(random(),2.6)*(large?.43:.18);p.set(x,bedHeight(x,z)+r*.12,z);q.setFromEuler(new T.Euler((random()-.5)*.4,random()*TAU,(random()-.5)*.3));scale.set(r*(.9+random()*.65),r*(.37+random()*.33),r*(.65+random()*.6));matrix.compose(p,q,scale);mesh.setMatrixAt(i,matrix);color.setHex(rockColors[Math.floor(random()*rockColors.length)]);color.multiplyScalar(.7+random()*.5);mesh.setColorAt(i,color)}mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh)}
 // Each frond is a continuous, thin, corrugated surface. Blades share a coherent
 // current field but have individually seeded shape, colour, length and response.
-function bladeGeometry(){const rows=mobile?22:32,cols=mobile?6:8,pos=[],uv=[],idx=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const t=i/rows,w=j/cols;pos.push(w-.5,t,0);uv.push(w,t)}for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1)}const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);return g}
+function bladeGeometry(){const rows=mobile?24:36,cols=mobile?4:6,pos=[],uv=[],idx=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const t=i/rows,w=j/cols;pos.push(w-.5,t,0);uv.push(w,t)}for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1)}const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);return g}
 const bladeVertex=`
 uniform float uTime,uFlow,uHitTime;uniform vec3 uHit;
 attribute vec3 aRoot;attribute vec4 aShape;attribute vec4 aStyle;
-varying vec2 vUv;varying vec3 vWorld,vN;varying vec4 vStyle;
+varying vec2 vUv;varying vec3 vWorld;varying vec4 vStyle;
 `+common+`
 vec3 blade(float t,float w){
  float L=aShape.x,W=aShape.y,ang=aShape.z,seed=aShape.w;
  float flow=uFlow,tm=uTime;
- vec2 current=normalize(vec2(1.0,.22+.12*sin(aRoot.x*.25+aRoot.z*.19+tm*.25)));
+ vec2 current=normalize(vec2(1.0,.32+.24*sin(aRoot.x*.21+aRoot.z*.16+tm*.17)));
  vec2 side=vec2(-current.y,current.x);
- float local=tm*.85-aRoot.x*.43-aRoot.z*.25;
- float beat=sin(local+seed*.17+t*4.2);
+ float local=tm*.68-aRoot.x*.49-aRoot.z*.28;
+ float fam=step(.45,aStyle.x),ribbon=step(.78,aStyle.x);
  vec2 splay=vec2(cos(ang),sin(ang));
- float spread=(.13+.36*aStyle.x)*sin(t*1.8);
- float drift=L*(.14+.63*flow)*pow(t,1.48);
- float bend=L*.14*beat*pow(t,1.9)*flow;
- float lift=L*(.70-.23*flow)*sin(t*1.47);
- lift+=L*.105*sin(local*.76+seed*.42+t*5.2)*pow(t,1.7)*flow;
+ float spread=(.13+.20*aStyle.x)*sin(t*2.1);
+ float drift=L*(.095+.43*flow)*pow(t,1.63);
+ float flutter=sin(local*1.6+seed*.29-t*7.2);
+ float bend=L*(.085*sin(local+seed*.19-t*4.6)+.033*flutter)*pow(t,1.8)*flow;
+ float lift=L*(.89-.20*flow)*sin(t*1.39);
+ lift+=L*.06*sin(local*.83+seed*.32-t*5.8)*pow(t,1.6)*flow;
  float age=max(0.0,tm-uHitTime),dist=length(aRoot.xz-uHit.xz);
- float shock=exp(-age*.75)*exp(-abs(dist-age*2.1)*1.1)*sin(dist*2.7-age*5.0);
- bend+=shock*L*.12*pow(t,1.6);
+ float shock=exp(-age*.68)*exp(-abs(dist-age*1.7)*1.2)*sin(dist*2.4-age*4.5);
+ bend+=shock*L*.17*pow(t,1.6);
  vec2 center=aRoot.xz+current*drift+splay*(L*spread)+side*bend;
- float onset=smoothstep(.075,.29,t),tip=pow(max(.001,1.0-t),.67);
- float outline=onset*tip*(.94+.07*sin(t*43.0+seed)+.06*cos(t*77.0+seed*.7));
- float taper=max(.014,outline);
- float crossAngle=ang*.55+.35*sin(local*.63+seed+t*5.7)+.25*sin(t*13.0+seed);
- vec2 wide=normalize(side*cos(crossAngle)+current*sin(crossAngle));
- float edge=pow(abs(w)*2.0,1.5);
- float ridge=sin(t*30.0+w*5.0+seed)*edge*.045+sin(t*64.0+seed*.77)*edge*.024;
- float cup=(w*w-.07)*W*.34+W*ridge;
- float yy=aRoot.y+.014+lift+cup;
+ float outline=smoothstep(.045,.22,t)*pow(max(.001,1.0-t),mix(.47,1.15,ribbon));
+ float damage=1.0-.23*pow(max(0.0,sin(t*36.0+seed*1.3+sign(w)*1.8)),12.0);
+ outline*=damage*(.93+.11*sin(t*17.0+seed)+.055*sin(t*61.0+seed*.7+sign(w)*2.0));
+ float taper=max(.004,outline);
+ float angle=ang*.78+.48*sin(local*.68+seed+t*5.2)+.24*sin(t*15.0+seed);
+ vec2 wide=normalize(side*cos(angle)+current*sin(angle));
+ float edge=pow(abs(w)*2.0,1.7);
+ float rib=sin(t*34.0+w*3.6+seed)*edge*.073+sin(t*68.0+seed*.73)*edge*.033;
+ float cup=(w*w-.07)*W*.43+W*rib;
+ float yy=aRoot.y+.014+lift+cup+sin(angle)*w*W*taper*.63;
  center+=wide*w*W*taper;
- yy=min(yy,2.73);
+ center+=side*W*.13*sin(t*8.0+seed)*t;
+ yy=min(yy,4.06);
  return vec3(center.x,yy,center.y);
 }
-void main(){float t=uv.y,w=uv.x-.5;vec3 p=blade(t,w);
- vec3 tangent=blade(min(1.0,t+.003),w)-blade(max(0.0,t-.003),w);
- vec3 across=blade(t,w+.005)-blade(t,w-.005);
- vN=normalize(cross(tangent,across));vWorld=p;vUv=uv;vStyle=aStyle;
- gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}
+void main(){vec3 p=blade(uv.y,uv.x-.5);vWorld=p;vUv=uv;vStyle=aStyle;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}
 `;
 const bladeFragment=`
-uniform float uTime;varying vec2 vUv;varying vec3 vWorld,vN;varying vec4 vStyle;
+uniform float uTime;varying vec2 vUv;varying vec3 vWorld;varying vec4 vStyle;
 `+common+`
 void main(){
  float t=vUv.y,w=abs(vUv.x-.5)*2.0;
- vec2 q=vec2(vUv.x*5.0,t*17.0);
- float m=fbm(q+vStyle.y*5.0),fine=noise2(vec2(vUv.x*95.0,t*220.0)+vStyle.y*17.0);
- float vein=exp(-w*35.0)*smoothstep(.09,.2,t);
- float ribs=pow(.5+.5*sin(t*145.0-w*18.0+sin(t*35.0)*.65),13.0)*.12;
- float edge=smoothstep(.78,1.0,w),tip=smoothstep(.77,1.0,t);
- vec3 green=mix(vec3(.055,.128,.033),vec3(.23,.33,.075),vStyle.z);
- vec3 bronze=mix(vec3(.15,.12,.031),vec3(.42,.29,.058),vStyle.z);
- vec3 base=mix(green,bronze,vStyle.w*.8+tip*.13);
- base*=.71+.55*m+.14*fine;base+=vec3(.055,.055,.015)*vein+vec3(.035,.033,.009)*ribs;
- base=mix(base,base*vec3(1.22,1.12,.70),edge*.63);
- vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
- vec3 l=normalize(vec3(-.33,.91,-.25)),v=normalize(cameraPosition-vWorld),h=normalize(l+v);
- float diff=max(.0,dot(n,l)),back=max(0.0,dot(-n,l));
- float glossy=pow(max(0.0,dot(n,h)),42.0)*(.19+.25*m);
- float fres=pow(1.0-max(0.0,dot(n,v)),3.0);
- float cau=caustic(vWorld.xz,uTime)*(.38+.40*smoothstep(0.0,2.6,vWorld.y));
- vec3 col=base*(.67+diff*.98+back*.54)+vec3(.14,.19,.078)*back*(.24+edge*.35)+vec3(.38,.43,.32)*glossy+vec3(.05,.09,.05)*fres+vec3(.15,.20,.09)*cau;
- col=mix(col,col*vec3(.72,.90,.83),clamp((2.8-vWorld.y)*.085,0.0,.3));
- gl_FragColor=vec4(col,1.0);
+ float fine=noise2(vec2(vUv.x*116.0,t*242.0)+vStyle.y*23.0);
+ float m=fbm(vec2(vUv.x*6.0,t*19.0)+vStyle.y*9.0);
+ float fibres=pow(.5+.5*sin(vUv.x*142.0+sin(t*16.0)*2.0+sin(t*67.0)*.7),8.0);
+ float damage=fbm(vec2(vUv.x*19.0,t*33.0)+vStyle.y*14.0);
+ float vein=exp(-w*38.0)*smoothstep(.09,.2,t);
+ float ribs=pow(.5+.5*sin(t*124.0-w*20.0+sin(t*35.0)*.85),12.0)*.10;
+ float edge=smoothstep(.74,1.0,w),tip=smoothstep(.73,1.0,t);
+ if(t>.22&&damage<.235&&fine>.45)discard;
+ vec3 green=mix(vec3(.035,.072,.012),vec3(.18,.26,.043),vStyle.z);
+ vec3 bronze=mix(vec3(.087,.054,.008),vec3(.38,.21,.034),vStyle.z);
+ vec3 base=mix(green,bronze,clamp(vStyle.w*.93+tip*.18,0.0,1.0));
+ base*=.63+.70*m+.12*fine+.055*fibres;
+ base+=vec3(.055,.05,.012)*vein+vec3(.035,.03,.007)*ribs;
+ base=mix(base,base*vec3(1.28,1.09,.69),edge*.70);
+ base=mix(base,vec3(.095,.060,.016),smoothstep(.58,.75,damage)*(.28+.44*tip));
+ vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
+ vec3 v=normalize(cameraPosition-vWorld);if(dot(n,v)<0.0)n=-n;
+ vec3 l=normalize(vec3(-.25,.94,-.18)),h=normalize(l+v);
+ float diff=max(0.0,dot(n,l)),back=max(0.0,dot(-n,l));
+ float gloss=pow(max(0.0,dot(n,h)),35.0)*(.08+.13*m);
+ float transmission=back*(.28+.24*edge)*(.55+.45*vStyle.z);
+ float cau=caustic(vWorld.xz+vWorld.y*.17,uTime)*(.3+.7*smoothstep(0.0,4.2,vWorld.y));
+ vec3 col=base*(.56+diff*.92)+base*vec3(1.65,1.37,.50)*transmission+vec3(.22,.29,.22)*gloss+vec3(.12,.18,.085)*cau*(.38+diff*.5);
+ col*=.72+.28*smoothstep(.0,1.4,vWorld.y);
+ gl_FragColor=vec4(waterFog(col,vWorld),1.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
 `;
 const bladeG=bladeGeometry(),roots=[],shapes=[],styles=[];
-const patchCount=mobile?140:290;let blades=0;
+const patchCount=mobile?460:1080;let blades=0;
+// Dense clustered plants around the viewer, thinning gradually into the haze.
 for(let j=0;j<patchCount;j++){
- const x=(random()-.5)*29,z=(random()-.5)*23;
- const field=.5+.5*Math.sin(x*.73+z*.44+1.4*Math.sin(z*.42));if(random()>.55+.45*field)continue;
- const count=6+Math.floor(random()*(mobile?8:13)),size=.65+random()*.85,bronze=Math.pow(random(),1.7)*.83;
+ const near=j<patchCount*.58;
+ const x=(random()-.5)*(near?13:38),z=(random()-.5)*(near?15:38)-1.3;
+ if(Math.hypot(x,z-1.3)<.52)continue;
+ const field=.5+.5*Math.sin(x*.76+z*.46+1.4*Math.sin(z*.42));
+ if(random()>.66+.34*field)continue;
+ const count=5+Math.floor(random()*(mobile?5:7)),size=.74+random()*.83,bronze=Math.pow(random(),1.65)*.79;
  for(let i=0;i<count;i++){
- const a=random()*TAU,r=Math.sqrt(random())*.22,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;
- const L=(.58+Math.pow(random(),.7)*1.86)*size,W=(.09+Math.pow(random(),1.4)*.36)*size;
- roots.push(xx,bedHeight(xx,zz)+.035,zz);shapes.push(Math.min(L,3.45),W,a,random()*59);styles.push(random(),random(),.18+random()*.8,Math.min(1,bronze+random()*.21));blades++;
+ const a=random()*TAU,r=Math.sqrt(random())*.26,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;
+ const family=random();
+ const L=(.88+Math.pow(random(),.62)*2.10)*size;
+ const width=family>.78?(.026+random()*.073):family>.45?(.065+random()*.14):(.16+random()*.34);
+ roots.push(xx,bedHeight(xx,zz)+.035,zz);shapes.push(Math.min(L,4.25),width*size,a,random()*59);styles.push(family,random(),.18+random()*.78,Math.min(1,bronze+random()*.19));blades++;
  }}
-// A second population of delicate stream grass threads between broad blades.
-for(let j=0;j<(mobile?150:310);j++){const x=(random()-.5)*30,z=(random()-.5)*24;for(let i=0;i<4;i++){const xx=x+(random()-.5)*.20,zz=z+(random()-.5)*.20;roots.push(xx,bedHeight(xx,zz)+.015,zz);shapes.push(.30+random()*.68,.018+random()*.045,random()*TAU,random()*50);styles.push(random(),random(),.55+random()*.4,.06+random()*.1);blades++}}
+// Foreground streamers and finer foliage fill gaps around the base.
+for(let j=0;j<(mobile?250:600);j++){const x=(random()-.5)*24,z=(random()-.5)*25-1.5;for(let i=0;i<4;i++){const xx=x+(random()-.5)*.20,zz=z+(random()-.5)*.20;roots.push(xx,bedHeight(xx,zz)+.015,zz);shapes.push(.18+random()*.62,.015+random()*.045,random()*TAU,random()*50);styles.push(.84+random()*.16,random(),.45+random()*.48,.05+random()*.25);blades++}}
 bladeG.setAttribute('aRoot',new T.InstancedBufferAttribute(new Float32Array(roots),3));bladeG.setAttribute('aShape',new T.InstancedBufferAttribute(new Float32Array(shapes),4));bladeG.setAttribute('aStyle',new T.InstancedBufferAttribute(new Float32Array(styles),4));bladeG.instanceCount=blades;
 const kelp=new T.Mesh(bladeG,new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow,uHit:U.hit,uHitTime:U.hitTime},vertexShader:bladeVertex,fragmentShader:bladeFragment,side:T.DoubleSide}));kelp.frustumCulled=false;scene.add(kelp);
-// Real screen-space refraction: the entire submerged scene is rendered to a
-// target, then sampled through a moving, optically distorted water surface.
-const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,minFilter:T.LinearFilter,magFilter:T.LinearFilter});target.texture.colorSpace=T.LinearSRGBColorSpace;
-const resolution=new T.Vector2();function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.getDrawingBufferSize(resolution);target.setSize(Math.max(1,resolution.x),Math.max(1,resolution.y))}resize();addEventListener('resize',resize);
-const waterMat=new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow,uHit:U.hit,uHitTime:U.hitTime,uScene:{value:target.texture},uResolution:{value:resolution}},vertexShader:`
+// The water surface is an immense overhead optical boundary. No pool edges
+// are visible; the camera always remains submerged and distance fades in water.
+const waterMat=new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow},vertexShader:`
 varying vec3 vWorld;void main(){vWorld=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
 `,fragmentShader:`
-uniform float uTime,uFlow,uHitTime;uniform vec3 uHit;uniform sampler2D uScene;uniform vec2 uResolution;varying vec3 vWorld;
+uniform float uTime,uFlow;varying vec3 vWorld;
 `+common+`
-float wave(vec2 p){float t=uTime;float f=uFlow;return .045*sin(p.x*2.1+p.y*.65-t*1.4*f)+.024*sin(p.x*4.6-p.y*2.1-t*2.1*f)+.013*sin(p.x*7.2+p.y*4.1+t*1.7)+.009*sin(p.x*13.4-p.y*8.2-t*3.2)+.006*(noise2(p*14.0+vec2(-t*.42,t*.1))-.5);}
-void main(){vec2 p=vWorld.xz;float stepSize=.025;float dx=(wave(p+vec2(stepSize,0))-wave(p-vec2(stepSize,0)))/(2.0*stepSize),dz=(wave(p+vec2(0,stepSize))-wave(p-vec2(0,stepSize)))/(2.0*stepSize);
- float age=max(0.0,uTime-uHitTime),dist=length(p-uHit.xz),ripple=sin(dist*10.0-age*10.0)*exp(-abs(dist-age*1.8)*1.9)*exp(-age*.8);vec2 dir=(p-uHit.xz)/max(.01,dist);dx+=ripple*dir.x*.13;dz+=ripple*dir.y*.13;
- vec3 n=normalize(vec3(-dx,1.0,-dz)),v=normalize(cameraPosition-vWorld);float facing=max(.0,dot(n,v));float fres=.018+.982*pow(1.0-facing,5.0);
- vec2 uv=gl_FragCoord.xy/uResolution;vec2 offset=vec2(dx,dz)*(.021+.018*(1.0-facing));vec3 refr=texture2D(uScene,clamp(uv+offset,vec2(.002),vec2(.998))).rgb;
- float depthTint=.12+.14*(1.0-facing);refr=mix(refr*vec3(.88,1.02,.96),vec3(.025,.105,.09),depthTint);
- vec3 reflection=mix(vec3(.16,.27,.23),vec3(.64,.77,.69),.32+.38*n.z+.25*n.x);float cloud=fbm(p*.41+vec2(-uTime*.016,.0));reflection*=.78+cloud*.47;
- vec3 sunDir=normalize(vec3(-.45,.85,-.2));float spec=pow(max(0.0,dot(reflect(-sunDir,n),v)),105.0)*.56+pow(max(0.0,dot(reflect(-sunDir,n),v)),30.0)*.055;
- vec3 col=mix(refr,reflection,min(.82,fres*.78+.065))+vec3(.95,1.0,.82)*spec;
+float waves(vec2 p){return .065*sin(p.x*1.8+p.y*.7-uTime*.8*uFlow)+.036*sin(p.x*3.9-p.y*1.9-uTime*1.3*uFlow)+.014*sin(p.x*8.2+p.y*5.5+uTime*1.7)+.009*(noise2(p*13.0+vec2(-uTime*.35,0.0))-.5);}
+void main(){
+ vec2 p=vWorld.xz;float e=.025;
+ vec3 n=normalize(vec3(-(waves(p+vec2(e,0))-waves(p-vec2(e,0)))/(2.0*e),1.0,-(waves(p+vec2(0,e))-waves(p-vec2(0,e)))/(2.0*e)));
+ vec3 dir=normalize(vWorld-cameraPosition);float facing=abs(dot(n,dir));float snell=smoothstep(.58,.71,facing);
+ float c=fbm(p*.65+vec2(uTime*.04,-uTime*.02));float ca=caustic(p*1.1,uTime);
+ vec3 dark=vec3(.028,.095,.077),sky=mix(vec3(.23,.43,.36),vec3(.67,.80,.63),c);
+ vec3 col=mix(dark+vec3(.045,.09,.055)*ca,sky,snell);
+ col+=vec3(.32,.39,.24)*pow(max(0.0,dot(normalize(vec3(-.22,.96,-.14)),reflect(dir,n))),8.0)*snell;
+ col=mix(col,vec3(.026,.105,.09),1.0-exp(-length(cameraPosition-vWorld)*.075));
  gl_FragColor=vec4(col,1.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
-`,depthWrite:true,depthTest:true,side:T.FrontSide});
-const water=new T.Mesh(new T.PlaneGeometry(W+4,D+4),waterMat);water.rotation.x=-Math.PI/2;water.position.y=waterY;water.layers.set(1);scene.add(water);
+`,side:T.DoubleSide,depthWrite:true});
+const water=new T.Mesh(new T.PlaneGeometry(110,110),waterMat);water.rotation.x=-Math.PI/2;water.position.y=waterY;scene.add(water);
+// Suspended microscopic particles, lit by the same current as the foliage.
+const count=mobile?750:1800,partPos=new Float32Array(count*3),partSeed=new Float32Array(count);for(let i=0;i<count;i++){partPos[i*3]=(random()-.5)*28;partPos[i*3+1]=.12+random()*3.9;partPos[i*3+2]=(random()-.5)*30;partSeed[i]=random()}
+const pg2=new T.BufferGeometry();pg2.setAttribute('position',new T.BufferAttribute(partPos,3));pg2.setAttribute('aSeed',new T.BufferAttribute(partSeed,1));
+const pm=new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow},transparent:true,depthWrite:false,blending:T.NormalBlending,vertexShader:`uniform float uTime,uFlow;attribute float aSeed;varying float vA;void main(){vec3 p=position;p.x=mod(p.x+14.0+uTime*.13*uFlow,28.0)-14.0;p.y+=.09*sin(uTime*.55+aSeed*44.0);p.z+=.13*cos(uTime*.36+aSeed*31.0);vec4 mv=viewMatrix*vec4(p,1.0);float d=max(.2,-mv.z);vA=smoothstep(.15,.65,d)*exp(-d*.12)*(.08+.28*aSeed);gl_PointSize=clamp((.7+aSeed*1.4)/d*2.7,1.0,3.0);gl_Position=projectionMatrix*mv;}`,fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.0;gl_FragColor=vec4(.70,.86,.68,vA*max(0.0,1.0-d*d));}`});
+const particles=new T.Points(pg2,pm);particles.frustumCulled=false;scene.add(particles);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 let paused=false,surface=true,flowMode=1,time=0,last=performance.now(),lastHit=-100;
 function status(){$('status').textContent=blades.toLocaleString()+' live fronds · '+stoneCount.toLocaleString()+' river stones'}status();
 $('reset').onclick=reset;$('flow').onclick=()=>{flowMode=(flowMode+1)%3;$('flow').textContent='Current: '+['still','gentle','strong'][flowMode]};
-$('surface').onclick=()=>{surface=!surface;$('surface').textContent='Surface: '+(surface?'on':'off')};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
-const ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-waterY),hit=new T.Vector3();let down=null;
-renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);if(ray.ray.intersectPlane(plane,hit)){U.hit.value.copy(hit);U.hitTime.value=time;lastHit=time}down=null});
-renderer.setAnimationLoop(now=>{if(document.hidden){last=now;return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!paused)time+=dt;U.time.value=time;U.flow.value=T.MathUtils.lerp(U.flow.value,[.08,.85,1.45][flowMode],1-Math.exp(-dt*1.5));orbit.update();
- if(surface){camera.layers.set(0);renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);camera.layers.set(1);renderer.render(scene,camera);camera.layers.set(0)}else{camera.layers.set(0);renderer.render(scene,camera)}
+$('surface').onclick=()=>{surface=!surface;$('surface').textContent='Light: '+(surface?'on':'off')};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+const ray=new T.Raycaster(),mouse=new T.Vector2(),hit=new T.Vector3();let down=null;
+const cvs=renderer.domElement;
+cvs.addEventListener('pointerdown',e=>{down={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};cvs.setPointerCapture(e.pointerId)});
+cvs.addEventListener('pointermove',e=>{if(!down||down.id!==e.pointerId)return;yawTarget-=(e.clientX-down.x)*.0038;pitchTarget=T.MathUtils.clamp(pitchTarget+(e.clientY-down.y)*.0038,-.58,.68);down.x=e.clientX;down.y=e.clientY});
+cvs.addEventListener('pointerup',e=>{if(!down||down.id!==e.pointerId)return;if(Math.hypot(e.clientX-down.sx,e.clientY-down.sy)<6){mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);ray.ray.at(2.4,hit);U.hit.value.copy(hit);U.hitTime.value=time}down=null});
+cvs.addEventListener('pointercancel',()=>down=null);
+cvs.addEventListener('wheel',e=>{e.preventDefault();zoomTarget=T.MathUtils.clamp(zoomTarget+e.deltaY*.035,42,78)},{passive:false});
+renderer.setAnimationLoop(now=>{if(document.hidden){last=now;return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!paused)time+=dt;U.time.value=time;U.flow.value=T.MathUtils.lerp(U.flow.value,[.08,.85,1.45][flowMode],1-Math.exp(-dt*1.5));
+ const a=1-Math.exp(-dt*6);yaw=T.MathUtils.lerp(yaw,yawTarget,a);pitch=T.MathUtils.lerp(pitch,pitchTarget,a);zoom=T.MathUtils.lerp(zoom,zoomTarget,a);camera.fov=zoom;camera.updateProjectionMatrix();
+ camera.position.copy(baseCamera);camera.position.x+=.12*Math.sin(time*.19);camera.position.y+=.055*Math.cos(time*.28);
+ look.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).add(camera.position);camera.lookAt(look);
+ water.visible=surface;renderer.render(scene,camera);
  if(!$('load').classList.contains('done'))$('load').classList.add('done');
 });
 window.addEventListener('error',e=>{const el=$('error');el.textContent='Rendering error: '+e.message;el.style.display='block';$('load').classList.add('done')});
