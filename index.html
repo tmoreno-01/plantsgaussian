@@ -3,186 +3,181 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Peristalsis — LifeAfterLogic</title>
+<title>Undercurrent — LifeAfterLogic</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:white;color:#252a24;font-family:Arial,Helvetica,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#fff;z-index:5;transition:opacity .3s;gap:14px;font-size:12px;letter-spacing:.08em}#loading.done{opacity:0;pointer-events:none}#loading small{color:#777;font-size:11px;letter-spacing:0;max-width:80vw}#progress{height:2px;background:#eee;width:180px;margin:auto}#bar{height:100%;background:#52654b;width:0;transition:width .25s}header{position:fixed;top:25px;left:27px;pointer-events:none}h1{font-weight:400;font-size:clamp(21px,3vw,38px);letter-spacing:-.06em;margin:5px 0}.micro{font-size:10px;text-transform:uppercase;letter-spacing:.14em}#status{font-size:11px;color:#777;margin-top:9px;max-width:70vw}footer{position:fixed;left:27px;right:27px;bottom:23px;display:flex;justify-content:space-between;align-items:end;gap:10px;pointer-events:none}button,details,a{pointer-events:auto}button{border:1px solid #ddd;background:#fff;color:#242924;border-radius:24px;padding:9px 13px;font:11px Arial;cursor:pointer}button:hover{background:#f3f3f3}button:disabled{opacity:.4}#controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}details{max-width:270px;font-size:10px;line-height:1.45}summary{cursor:pointer}a{color:inherit}@media(max-width:650px){header{top:17px;left:17px}footer{left:17px;right:17px;bottom:17px}.hint{display:none}button{padding:8px 10px}}
-header{mix-blend-mode:normal;color:#edf5dc;text-shadow:0 1px 6px #0b1b0d}#status{color:#d4e1c7;max-width:50vw}footer{color:#edf5dc;text-shadow:0 1px 5px #091808}button{background:#132717b8;border-color:#d0e5bd44;color:#f4f9ee;backdrop-filter:blur(8px)}button:hover{background:#29412a}details{background:#102312b3;border-radius:8px;padding:5px 8px}canvas{cursor:grab}canvas:active{cursor:grabbing}</style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#182e26;color:#eff6e6;font-family:Arial,Helvetica,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header{position:fixed;top:24px;left:27px;pointer-events:none;text-shadow:0 1px 8px #0b1b14}h1{font-weight:400;font-size:clamp(24px,4vw,40px);letter-spacing:-.065em;margin:5px 0}.micro{font-size:10px;text-transform:uppercase;letter-spacing:.14em}#status{font-size:11px;color:#d8e3d5;margin-top:8px}footer{position:fixed;bottom:23px;left:27px;right:27px;display:flex;justify-content:space-between;gap:10px;align-items:end;pointer-events:none}#controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}button{pointer-events:auto;border:1px solid #d4e5d04d;background:#173529b0;color:#eef7ed;border-radius:24px;padding:9px 13px;font:11px Arial;cursor:pointer;backdrop-filter:blur(10px)}button:hover{background:#294d3d}#load{position:fixed;inset:0;display:grid;place-content:center;background:#182e26;z-index:9;font-size:11px;letter-spacing:.14em;transition:opacity .45s}#load.done{opacity:0;pointer-events:none}#error{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font:12px Arial;max-width:80vw;display:none;background:#193327;padding:16px;color:white} @media(max-width:650px){header{top:17px;left:17px}footer{left:17px;right:17px;bottom:17px}.hint{display:none}button{padding:8px 11px}}
+</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="loading"><div>PERISTALSIS / 012</div><div id="progress"><div id="bar"></div></div><small id="loadingText">Growing a miniature forest…</small></div>
-<header><div class="micro">LifeAfterLogic / study 012</div><h1>Peristalsis.</h1><div id="status" aria-live="polite">Loading vegetation</div></header>
-<footer><div><div class="micro hint">Drag to look · scroll to change speed · space to pause</div><details><summary>Assets / method</summary>Original textured vegetation from <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> (CC0). A continuously recycled botanical passage with GPU-driven spatial folds, twisting root networks, and changing plant distributions. Geometry-based rendering, not a trained Gaussian scan.</details></div><div id="controls"><button id="reset">Reset</button><button id="orbit">Travel: on</button><button id="detail">Detail: auto</button><button id="motion">Folds: gentle</button></div></footer>
+<div id="load">UNDERCURRENT / 013</div><div id="error"></div>
+<header><div class="micro">LifeAfterLogic / study 013</div><h1>Undercurrent.</h1><div id="status">Living river study</div></header>
+<footer><div class="micro hint">Drag to look · scroll to zoom · click water to disturb the current</div><div id="controls"><button id="reset">Reset</button><button id="flow">Current: gentle</button><button id="surface">Surface: on</button><button id="pause">Pause</button></div></footer>
 <script type="module">
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id),mobile=matchMedia('(pointer:coarse)').matches;
-const HOST='https://raw.githubusercontent.com/tmoreno-01/plantsgaussian/botanical-assets/',ALT='https://cdn.jsdelivr.net/gh/tmoreno-01/plantsgaussian@botanical-assets/';
-const scene=new T.Scene();scene.background=new T.Color(0x203a28);scene.fog=new T.FogExp2(0x3d6547,.057);
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.75));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.34;document.body.prepend(renderer.domElement);
-const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.035,80);scene.add(camera);
-const hemi=new T.HemisphereLight(0xe9fff4,0x587042,2.45);scene.add(hemi);
-const sun=new T.DirectionalLight(0xf6ffeb,2.3);sun.position.set(-4,8,-12);scene.add(sun);
-const rim=new T.DirectionalLight(0x9eddd4,1.25);rim.position.set(6,-5,3);scene.add(rim);
-const lamp=new T.PointLight(0xf7ffdf,13,10,1.45);lamp.position.set(0,1.1,-1.3);camera.add(lamp);
-const SPAN=64,TAU=Math.PI*2,UP=new T.Vector3(0,1,0),uTime={value:0},uTravel={value:0},uFold={value:.45};
-let time=0,travel=0,speed=1.15,playing=true,folds=1,tier=0,yaw=0,pitch=0,yawTarget=0,pitchTarget=0,ready=false;
-const bundles=new Map(),jobs=new Map(),layers=new Map(),loaded=new Set(),failed=new Set();
-const configs=[
-{id:'moss_01',name:'Moss',n:mobile?14000:32000,h:[.065,.19],variants:9,kind:'carpet'},
-{id:'grass_medium_01',name:'Meadow grass',n:mobile?2600:6000,h:[.10,.32],variants:9,kind:'grass'},
-{id:'grass_medium_02',name:'Wild grass',n:mobile?2000:4800,h:[.08,.29],variants:4,kind:'grass'},
-{id:'fern_02',name:'Ferns',n:mobile?300:800,h:[.22,.64],variants:4,kind:'large'},
-{id:'shrub_01',name:'Shrubs I',n:mobile?160:420,h:[.18,.47],variants:3,kind:'large'},
-{id:'shrub_02',name:'Shrubs II',n:mobile?140:380,h:[.15,.42],variants:3,kind:'large'},
-{id:'shrub_03',name:'Shrubs III',n:mobile?140:380,h:[.16,.44],variants:3,kind:'large'},
-{id:'shrub_04',name:'Shrubs IV',n:mobile?160:430,h:[.18,.55],variants:4,kind:'large'},
-{id:'calathea_orbifolia_01',name:'Calathea',n:mobile?80:180,h:[.22,.63],variants:3,kind:'large'},
-{id:'nettle_plant',name:'Nettles',n:mobile?200:490,h:[.12,.36],variants:3,kind:'grass'},
-{id:'celandine_01',name:'Celandine',n:mobile?200:550,h:[.09,.27],variants:3,kind:'flower'},
-{id:'flower_gazania',name:'Gazania',n:mobile?150:390,h:[.10,.27],variants:3,kind:'flower'},
-{id:'flower_heliophila',name:'Heliophila',n:mobile?170:430,h:[.15,.36],variants:3,kind:'flower'},
-{id:'pine_sapling_small',name:'Pine saplings',n:mobile?12:24,h:[.28,.63],variants:2,kind:'large',optionalMask:true}
-];
-function rng(s){return()=>{let t=s+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-function hash(s){return [...s].reduce((a,b)=>Math.imul(a^b.charCodeAt(0),16777619),2166136261)>>>0}
-const deformation=`
-uniform float uTime;uniform float uTravel;uniform float uFold;
-const float PERIOD=64.0;const float PI2=6.28318530718;
-float phaseAt(float d){return (d+uTravel)*PI2/PERIOD;}
-vec2 spine(float d){
- float p=phaseAt(d),t=uTime;
- return vec2(1.28*sin(p*3.0+t*.13)+.45*sin(p*7.0-t*.17),.92*cos(p*4.0-t*.11)+.32*sin(p*9.0+t*.14));
+const scene=new T.Scene();scene.background=new T.Color(0x243d32);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.85));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.prepend(renderer.domElement);
+const camera=new T.PerspectiveCamera(44,innerWidth/innerHeight,.08,90);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.09;orbit.minPolarAngle=.06;orbit.maxPolarAngle=1.09;orbit.minDistance=4.8;orbit.maxDistance=25;orbit.enablePan=false;
+function reset(){camera.position.set(2.3,10.8,8.8);orbit.target.set(.3,.25,0);orbit.update()}reset();
+const U={time:{value:0},flow:{value:.85},hit:{value:new T.Vector3(0,0,-100)},hitTime:{value:-100}};
+const W=34,D=27,waterY=2.8,UP=new T.Vector3(0,1,0),TAU=Math.PI*2;
+function rng(seed){return()=>{let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const random=rng(43319);
+function bedHeight(x,z){return -.13+.10*Math.sin(x*.59+z*.24)+.085*Math.cos(z*.71-x*.29)+.045*Math.sin(x*1.5+z*1.9)}
+const common=`
+float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+1.0),f.x),f.y);}
+float fbm(vec2 p){float f=0.0,a=.5;for(int i=0;i<4;i++){f+=a*noise2(p);p=mat2(1.6,-1.2,1.2,1.6)*p+7.1;a*=.5;}return f;}
+float caustic(vec2 p,float t){vec2 q=p*2.15+vec2(.13*t,-.07*t);float a=sin(q.x*1.72+sin(q.y*1.35+t*.57)*1.9);float b=sin(q.y*1.92+sin(q.x*1.27-t*.46)*1.6);float c=sin((q.x+q.y)*1.24+sin(q.x*.83-q.y*.6+t*.34));return pow(max(0.0,1.0-abs(a+b*.78+c*.64)),6.0);}
+`;
+const hemi=new T.HemisphereLight(0xd9e8d1,0x3a4d35,2.25);scene.add(hemi);
+const sun=new T.DirectionalLight(0xfff4d5,3.0);sun.position.set(-5,12,-3);scene.add(sun);
+const fill=new T.DirectionalLight(0x9acdc1,.65);fill.position.set(6,5,6);scene.add(fill);
+const groundGeo=new T.PlaneGeometry(W,D,100,80);groundGeo.rotateX(-Math.PI/2);
+const gp=groundGeo.attributes.position;for(let i=0;i<gp.count;i++)gp.setY(i,bedHeight(gp.getX(i),gp.getZ(i)));groundGeo.computeVertexNormals();
+const bedMat=new T.ShaderMaterial({uniforms:{uTime:U.time},vertexShader:`
+varying vec3 vWorld;varying vec3 vNormal;
+void main(){vWorld=(modelMatrix*vec4(position,1.0)).xyz;vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
+`,fragmentShader:`
+uniform float uTime;varying vec3 vWorld;varying vec3 vNormal;
+`+common+`
+void main(){vec2 p=vWorld.xz;float broad=fbm(p*.62),grain=fbm(p*31.0),fine=noise2(p*145.0);float rip=sin(p.x*14.0+fbm(p*2.1)*5.0+p.y*3.0);vec3 mud=mix(vec3(.085,.108,.071),vec3(.27,.263,.17),broad);mud*=.65+grain*.56+fine*.13;mud*=.95+.05*rip;float cau=caustic(p,uTime);float n=max(.2,dot(normalize(vNormal),normalize(vec3(-.35,1.0,-.2))));vec3 col=mud*n+vec3(.15,.20,.115)*cau*.44;gl_FragColor=vec4(col,1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`});
+scene.add(new T.Mesh(groundGeo,bedMat));
+// Smooth irregular river stones, modelled individually but instanced for performance.
+const stoneCount=mobile?2100:4700;
+const stoneGeos=[];for(let v=0;v<7;v++){const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position;const r=rng(799+v*119);const phase=r()*TAU;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.10*Math.sin(x*4.3+y*2.7+phase)+.075*Math.cos(z*5.2-x*3.1+phase);p.setXYZ(i,x*f,y*f,z*f)}g.computeVertexNormals();stoneGeos.push(g)}
+function riverStoneMaterial(){const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.91,metalness:0});mat.onBeforeCompile=s=>{s.uniforms.uTime=U.time;s.vertexShader='varying vec3 vStone;varying vec3 vLocal;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;\nvec4 stoneP=vec4(position,1.0);\n#ifdef USE_INSTANCING\nstoneP=instanceMatrix*stoneP;\n#endif\nvStone=(modelMatrix*stoneP).xyz;');s.fragmentShader='uniform float uTime;varying vec3 vStone;varying vec3 vLocal;\n'+common+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat mottled=fbm(vLocal.xz*6.0+vLocal.y*3.0);float fleck=noise2(vLocal.xz*90.0+vLocal.y*18.0);diffuseColor.rgb*=.58+mottled*.65+fleck*.11;');s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.065,.092,.047)*caustic(vStone.xz,uTime);')};mat.customProgramCacheKey=()=> 'riverstone-v1';return mat}
+const stoneMat=riverStoneMaterial(),matrix=new T.Matrix4(),q=new T.Quaternion(),p=new T.Vector3(),scale=new T.Vector3(),color=new T.Color();
+const rockColors=[0x737e72,0x877963,0x586961,0xa39980,0x6a6960,0x544a3b,0x85918a,0x9d9578];
+for(let v=0;v<stoneGeos.length;v++){const count=Math.floor(stoneCount/stoneGeos.length),mesh=new T.InstancedMesh(stoneGeos[v],stoneMat,count);for(let i=0;i<count;i++){const x=(random()-.5)*W,z=(random()-.5)*D,large=random()<.035,r=(large?.19:.025)+Math.pow(random(),2.6)*(large?.43:.18);p.set(x,bedHeight(x,z)+r*.12,z);q.setFromEuler(new T.Euler((random()-.5)*.4,random()*TAU,(random()-.5)*.3));scale.set(r*(.9+random()*.65),r*(.37+random()*.33),r*(.65+random()*.6));matrix.compose(p,q,scale);mesh.setMatrixAt(i,matrix);color.setHex(rockColors[Math.floor(random()*rockColors.length)]);color.multiplyScalar(.7+random()*.5);mesh.setColorAt(i,color)}mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh)}
+// Each frond is a continuous, thin, corrugated surface. Blades share a coherent
+// current field but have individually seeded shape, colour, length and response.
+function bladeGeometry(){const rows=mobile?22:32,cols=mobile?6:8,pos=[],uv=[],idx=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const t=i/rows,w=j/cols;pos.push(w-.5,t,0);uv.push(w,t)}for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1)}const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);return g}
+const bladeVertex=`
+uniform float uTime,uFlow,uHitTime;uniform vec3 uHit;
+attribute vec3 aRoot;attribute vec4 aShape;attribute vec4 aStyle;
+varying vec2 vUv;varying vec3 vWorld,vN;varying vec4 vStyle;
+`+common+`
+vec3 blade(float t,float w){
+ float L=aShape.x,W=aShape.y,ang=aShape.z,seed=aShape.w;
+ float flow=uFlow,tm=uTime;
+ vec2 current=normalize(vec2(1.0,.22+.12*sin(aRoot.x*.25+aRoot.z*.19+tm*.25)));
+ vec2 side=vec2(-current.y,current.x);
+ float local=tm*.85-aRoot.x*.43-aRoot.z*.25;
+ float beat=sin(local+seed*.17+t*4.2);
+ vec2 splay=vec2(cos(ang),sin(ang));
+ float spread=(.13+.36*aStyle.x)*sin(t*1.8);
+ float drift=L*(.14+.63*flow)*pow(t,1.48);
+ float bend=L*.14*beat*pow(t,1.9)*flow;
+ float lift=L*(.70-.23*flow)*sin(t*1.47);
+ lift+=L*.105*sin(local*.76+seed*.42+t*5.2)*pow(t,1.7)*flow;
+ float age=max(0.0,tm-uHitTime),dist=length(aRoot.xz-uHit.xz);
+ float shock=exp(-age*.75)*exp(-abs(dist-age*2.1)*1.1)*sin(dist*2.7-age*5.0);
+ bend+=shock*L*.12*pow(t,1.6);
+ vec2 center=aRoot.xz+current*drift+splay*(L*spread)+side*bend;
+ float onset=smoothstep(.075,.29,t),tip=pow(max(.001,1.0-t),.67);
+ float outline=onset*tip*(.94+.07*sin(t*43.0+seed)+.06*cos(t*77.0+seed*.7));
+ float taper=max(.014,outline);
+ float crossAngle=ang*.55+.35*sin(local*.63+seed+t*5.7)+.25*sin(t*13.0+seed);
+ vec2 wide=normalize(side*cos(crossAngle)+current*sin(crossAngle));
+ float edge=pow(abs(w)*2.0,1.5);
+ float ridge=sin(t*30.0+w*5.0+seed)*edge*.045+sin(t*64.0+seed*.77)*edge*.024;
+ float cup=(w*w-.07)*W*.34+W*ridge;
+ float yy=aRoot.y+.014+lift+cup;
+ center+=wide*w*W*taper;
+ yy=min(yy,2.73);
+ return vec3(center.x,yy,center.y);
 }
-float twistAt(float d){float p=phaseAt(d);return uFold*(.52*sin(p*3.0+uTime*.22)+.38*sin(p*5.0-uTime*.13)+.12*sin(p*11.0+uTime*.28));}
-vec3 tunnelWarp(vec3 p,vec3 anchor){
- float d=mod(-anchor.z-uTravel+7.0,PERIOD)-7.0-(p.z-anchor.z);
- float s=phaseAt(d),t=uTime;
- float r=length(p.xy),a=atan(p.y,p.x);
- float twist=twistAt(d);
- float turn=a+twist+uFold*.22*sin(3.0*a+s*7.0+t*.22);
- float breathing=.95+uFold*(.17*sin(s*4.0-t*.22)+.065*cos(s*9.0+t*.19));
- float fold=uFold*(.18*sin(2.0*a+s*6.0-t*.32)+.095*cos(5.0*a-s*11.0+t*.27));
- float inward=uFold*.32*pow(.5+.5*sin(s*5.0+t*.24+2.0*a),5.0);
- float rr=max(.16,r*(breathing+fold)-inward*clamp(r/4.0,0.0,1.0));
- vec2 c=(spine(d)-spine(0.0))*(.45+.55*uFold);
- float ripple=uFold*.26*sin(a*2.0+s*6.0+t*.39)*clamp(r/4.0,0.0,1.0);
- return vec3(vec2(cos(turn),sin(turn))*rr+c,-d+ripple);
+void main(){float t=uv.y,w=uv.x-.5;vec3 p=blade(t,w);
+ vec3 tangent=blade(min(1.0,t+.003),w)-blade(max(0.0,t-.003),w);
+ vec3 across=blade(t,w+.005)-blade(t,w-.005);
+ vN=normalize(cross(tangent,across));vWorld=p;vUv=uv;vStyle=aStyle;
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}
+`;
+const bladeFragment=`
+uniform float uTime;varying vec2 vUv;varying vec3 vWorld,vN;varying vec4 vStyle;
+`+common+`
+void main(){
+ float t=vUv.y,w=abs(vUv.x-.5)*2.0;
+ vec2 q=vec2(vUv.x*5.0,t*17.0);
+ float m=fbm(q+vStyle.y*5.0),fine=noise2(vec2(vUv.x*95.0,t*220.0)+vStyle.y*17.0);
+ float vein=exp(-w*35.0)*smoothstep(.09,.2,t);
+ float ribs=pow(.5+.5*sin(t*145.0-w*18.0+sin(t*35.0)*.65),13.0)*.12;
+ float edge=smoothstep(.78,1.0,w),tip=smoothstep(.77,1.0,t);
+ vec3 green=mix(vec3(.055,.128,.033),vec3(.23,.33,.075),vStyle.z);
+ vec3 bronze=mix(vec3(.15,.12,.031),vec3(.42,.29,.058),vStyle.z);
+ vec3 base=mix(green,bronze,vStyle.w*.8+tip*.13);
+ base*=.71+.55*m+.14*fine;base+=vec3(.055,.055,.015)*vein+vec3(.035,.033,.009)*ribs;
+ base=mix(base,base*vec3(1.22,1.12,.70),edge*.63);
+ vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
+ vec3 l=normalize(vec3(-.33,.91,-.25)),v=normalize(cameraPosition-vWorld),h=normalize(l+v);
+ float diff=max(.0,dot(n,l)),back=max(0.0,dot(-n,l));
+ float glossy=pow(max(0.0,dot(n,h)),42.0)*(.19+.25*m);
+ float fres=pow(1.0-max(0.0,dot(n,v)),3.0);
+ float cau=caustic(vWorld.xz,uTime)*(.38+.40*smoothstep(0.0,2.6,vWorld.y));
+ vec3 col=base*(.67+diff*.98+back*.54)+vec3(.14,.19,.078)*back*(.24+edge*.35)+vec3(.38,.43,.32)*glossy+vec3(.05,.09,.05)*fres+vec3(.15,.20,.09)*cau;
+ col=mix(col,col*vec3(.72,.90,.83),clamp((2.8-vWorld.y)*.085,0.0,.3));
+ gl_FragColor=vec4(col,1.0);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
 }
 `;
-function warpMaterial(m,leaf=false,wind=0){
- m.onBeforeCompile=shader=>{
- shader.uniforms.uTime=uTime;shader.uniforms.uTravel=uTravel;shader.uniforms.uFold=uFold;
- shader.vertexShader=deformation+'\n'+shader.vertexShader;
- shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-#ifdef USE_INSTANCING
- float flex=position.y*${wind.toFixed(3)};
- float off=dot(instanceMatrix[3].xyz,vec3(2.3,1.7,.87));
- transformed.x+=flex*sin(uTime*1.28+off+position.y*2.2);
- transformed.z+=flex*cos(uTime*.91+off*1.3);
-#endif`);
- shader.vertexShader=shader.vertexShader.replace('#include <defaultnormal_vertex>',`#include <defaultnormal_vertex>
-#ifdef USE_INSTANCING
- vec3 rootP=instanceMatrix[3].xyz;
- float rootD=mod(-rootP.z-uTravel+7.0,PERIOD)-7.0;
- float spinN=twistAt(rootD);
- vec3 wn=transpose(mat3(viewMatrix))*transformedNormal;
- wn.xy=mat2(cos(spinN),sin(spinN),-sin(spinN),cos(spinN))*wn.xy;
- transformedNormal=mat3(viewMatrix)*wn;
-#endif`);
- shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`vec4 mvPosition=vec4(transformed,1.0);
- vec3 anchor=vec3(0.0);
- #ifdef USE_INSTANCING
- anchor=instanceMatrix[3].xyz;
- mvPosition=instanceMatrix*mvPosition;
- #endif
- vec3 warpedPosition=tunnelWarp(mvPosition.xyz,anchor);
- mvPosition=modelViewMatrix*vec4(warpedPosition,1.0);
- gl_Position=projectionMatrix*mvPosition;`);
- shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','vec4 worldPosition=modelMatrix*vec4(warpedPosition,1.0);');
- };m.customProgramCacheKey=()=> 'peristalsis-v1-'+wind.toFixed(3);m.needsUpdate=true;return m
-}
-function prepareMaterial(src,mask,leaf,wind){const m=src.clone();if(leaf){if(mask){const a=mask.clone();if(m.map){a.offset.copy(m.map.offset);a.repeat.copy(m.map.repeat);a.rotation=m.map.rotation;a.center.copy(m.map.center);a.wrapS=m.map.wrapS;a.wrapT=m.map.wrapT;a.channel=m.map.channel;a.updateMatrix()}a.needsUpdate=true;m.alphaMap=a;}m.alphaTest=.40;m.transparent=false;m.depthWrite=true;m.side=T.DoubleSide;m.metalness=0;m.roughness=Math.max(.62,m.roughness??.78);m.color.multiply(new T.Color().setRGB(1.01,1.09,.90));m.emissive=new T.Color(0x13280b);m.emissiveIntensity=.11}
- if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return warpMaterial(m,leaf,wind)}
-async function getBundle(cfg){if(jobs.has(cfg.id))return jobs.get(cfg.id);const job=(async()=>{let error;for(const host of [HOST,ALT]){try{const prefix=host+cfg.id+'/',loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),tl=new T.TextureLoader();
- const maskPromise=cfg.optionalMask?Promise.resolve(null):tl.loadAsync(prefix+(cfg.alpha||'alpha.png'));
- const [gltf,mask]=await Promise.all([loader.loadAsync(prefix+(cfg.file||'model.gltf')),maskPromise]);if(mask){mask.flipY=false;mask.colorSpace=T.NoColorSpace;mask.wrapS=mask.wrapT=T.RepeatWrapping;mask.needsUpdate=true}
- gltf.scene.updateMatrixWorld(true);const parts=[];gltf.scene.traverse(p=>{if(p.isMesh&&p.geometry?.attributes.position)parts.push(p)});if(!parts.length)throw Error('No meshes');return{gltf,mask,parts};
- }catch(e){error=e;console.warn(cfg.id,e)}}throw error})();jobs.set(cfg.id,job);return job}
-const M=new T.Matrix4(),Q=new T.Quaternion(),SPIN=new T.Quaternion(),S=new T.Vector3(),P=new T.Vector3(),N=new T.Vector3(),C=new T.Color(),A=new T.Vector3();
-function rootRadius(a,d){return 2.60+.33*Math.sin(d*.294524311+a*3)+.17*Math.cos(d*.589048622-a*5)+.09*Math.sin(d*1.178097245+a*9)}
-function points(cfg,n){const r=rng(hash(cfg.id)),out=[];
- // Periodic, layered patches, rather than uniformly scattered specimens.
- for(let i=0;i<n;i++){
- const d=r()*SPAN,a=r()*TAU;
- const zones=.5+.5*Math.sin(d*TAU/SPAN*5+a*3.0+.9*Math.sin(d*TAU/SPAN*9-a*4));
- const veins=Math.pow(.5+.5*Math.sin(a*5+d*TAU/SPAN*7+.45*Math.sin(a*9)),3);
- const shade=.5+.5*Math.cos(a*3-d*TAU/SPAN*4);
- const species=.5+.5*Math.sin(d*TAU/SPAN*(2+hash(cfg.id)%6)+a*(1+hash(cfg.id)%4)+hash(cfg.id)*.0001);
- if(cfg.kind==='flower'&&r()>.14+.8*species*veins)continue;
- if(cfg.kind==='large'&&r()>.38+.60*species)continue;
- if(cfg.kind==='grass'&&r()>.62+.38*zones)continue;
- let rad=rootRadius(a,d);
- if(cfg.kind==='carpet')rad-=r()*.16;
- else if(cfg.kind==='large')rad-=.10+r()*.18;
- else rad-=.08+r()*.19;
- const p=new T.Vector3(Math.cos(a)*rad,Math.sin(a)*rad,-d);
- const normal=new T.Vector3(-Math.cos(a),-Math.sin(a),(r()-.5)*.8).normalize();
- let height=cfg.h[0]+Math.pow(r(),1.5)*(cfg.h[1]-cfg.h[0]);
- if(cfg.kind==='large'&&r()<.065)height*=1.25;
- if(cfg.kind==='grass'&&r()<.08)height*=1.23;
- const spread=cfg.kind==='carpet'?2.1+r()*1.7:cfg.kind==='grass'?1.04+r()*.5:.86+r()*.30;
- out.push({p,n:normal,h:height,a:r()*TAU,v:r(),t:.75+.16*shade+.19*r(),zone:zones,spread});
- }return out}
-function addLayer(cfg,b){const group=new T.Group(),density=tier===1?.58:tier===2?1.40:1,n=Math.round(cfg.n*density),spots=points(cfg,n),parts=b.parts;
- if(cfg.kind==='tree'){
- const bounds=new T.Box3().setFromObject(b.gltf.scene),sz=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3()),offset=new T.Matrix4().makeTranslation(-c.x,-bounds.min.y,-c.z);
- for(const part of parts){const geometry=part.geometry.clone();geometry.applyMatrix4(part.matrixWorld);geometry.applyMatrix4(offset);const mats=(Array.isArray(part.material)?part.material:[part.material]).map(m=>prepareMaterial(m,b.mask,/leaf|leaves|foliage/i.test(m.name),0));const inst=new T.InstancedMesh(geometry,Array.isArray(part.material)?mats:mats[0],spots.length);inst.frustumCulled=false;
- for(let j=0;j<spots.length;j++){const p=spots[j],k=p.h/sz.y;Q.setFromUnitVectors(UP,p.n);SPIN.setFromAxisAngle(UP,p.a);Q.multiply(SPIN);M.compose(p.p,Q,S.setScalar(k));inst.setMatrixAt(j,M)}inst.instanceMatrix.needsUpdate=true;group.add(inst)}
- }else{
- // Select individual species variants, preferring modest mesh sizes for distant copies.
- const sorted=parts.slice().sort((a,b)=>a.geometry.attributes.position.count-b.geometry.attributes.position.count),chosen=sorted.slice(0,Math.min(mobile?Math.min(4,cfg.variants||3):(cfg.variants||3),parts.length)),bins=chosen.map(()=>[]);
- for(const p of spots)bins[Math.min(bins.length-1,Math.floor(p.v*bins.length))].push(p);
- for(let i=0;i<chosen.length;i++){const part=chosen[i],bin=bins[i];if(!bin.length)continue;const geometry=part.geometry;geometry.computeBoundingBox();const box=geometry.boundingBox,size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());if(size.y<.00001)continue;
- const offset=new T.Matrix4().makeTranslation(-center.x,-box.min.y,-center.z);
- const mats=(Array.isArray(part.material)?part.material:[part.material]).map(m=>prepareMaterial(m,b.mask,!!b.mask||m.transparent||m.alphaTest>0,cfg.kind==='carpet'?.045:cfg.kind==='large'?.09:.16));
- const inst=new T.InstancedMesh(geometry,Array.isArray(part.material)?mats:mats[0],bin.length);inst.frustumCulled=false;
- for(let j=0;j<bin.length;j++){const p=bin[j],k=p.h/size.y;Q.setFromUnitVectors(UP,p.n);SPIN.setFromAxisAngle(UP,p.a);Q.multiply(SPIN);S.set(k*p.spread*(.86+p.v*.28),k,k*p.spread*(1.12-p.v*.24));M.compose(p.p,Q,S).multiply(offset);inst.setMatrixAt(j,M);C.setRGB(p.t*(.80+.31*p.zone),p.t*(1.01+.11*p.zone),p.t*(.78+.23*(1-p.zone)));inst.setColorAt(j,C)}
- inst.instanceMatrix.needsUpdate=true;inst.instanceColor.needsUpdate=true;group.add(inst)}
- }scene.add(group);layers.set(cfg.id,group)
-}
-function disposeLayer(id){const g=layers.get(id);if(!g)return;scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh){o.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){m.alphaMap?.dispose();m.dispose()}if(id==='jacaranda_tree'||id==='island_tree_02')o.geometry.dispose()}});layers.delete(id)}
-// Twisting roots and creepers make the spatial folds readable even when looking sideways.
-const rootSegments=[],vineSegments=[];
-function line(a,b,rad,arr){arr.push({a,b,rad})}
-function roots(){const r=rng(7715);for(let j=0;j<(mobile?18:36);j++){const start=r()*SPAN,angle=r()*TAU,len=3+r()*9,turn=(r()-.5)*2.1,base=.009+r()*.022,arch=r()<.09,steps=Math.ceil(len*7);let prev;
- for(let k=0;k<=steps;k++){const u=k/steps,d=start+len*u,a=angle+turn*u+.26*Math.sin(u*6+j),rr=rootRadius(a,d)-.18-(arch?.55:.21)*Math.pow(Math.sin(u*Math.PI),2);const p=new T.Vector3(Math.cos(a)*rr,Math.sin(a)*rr,-d);if(prev)line(prev,p,base*(.92-.6*u),rootSegments);prev=p;
- if(k%9===0&&k>0&&k<steps&&r()<.6){const b=p.clone().add(new T.Vector3(-Math.cos(a)*(.05+r()*.22),-Math.sin(a)*(.05+r()*.22),-.3-r()*.6));line(p,b,base*.25,vineSegments)}
+const bladeG=bladeGeometry(),roots=[],shapes=[],styles=[];
+const patchCount=mobile?140:290;let blades=0;
+for(let j=0;j<patchCount;j++){
+ const x=(random()-.5)*29,z=(random()-.5)*23;
+ const field=.5+.5*Math.sin(x*.73+z*.44+1.4*Math.sin(z*.42));if(random()>.55+.45*field)continue;
+ const count=6+Math.floor(random()*(mobile?8:13)),size=.65+random()*.85,bronze=Math.pow(random(),1.7)*.83;
+ for(let i=0;i<count;i++){
+ const a=random()*TAU,r=Math.sqrt(random())*.22,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;
+ const L=(.58+Math.pow(random(),.7)*1.86)*size,W=(.09+Math.pow(random(),1.4)*.36)*size;
+ roots.push(xx,bedHeight(xx,zz)+.035,zz);shapes.push(Math.min(L,3.45),W,a,random()*59);styles.push(random(),random(),.18+random()*.8,Math.min(1,bronze+random()*.21));blades++;
  }}
- for(let j=0;j<(mobile?14:28);j++){const d=r()*SPAN,a=r()*TAU,rr=rootRadius(a,d)-.3,len=.40+r()*1.10;let prev;for(let k=0;k<25;k++){const u=k/24,aa=a+.2*Math.sin(u*8+j),radius=rr-len*u*.33,p=new T.Vector3(Math.cos(aa)*radius,Math.sin(aa)*radius,-d-u*len*.78);if(prev)line(prev,p,.006*(1-u*.8),vineSegments);prev=p;}}
- function batch(arr,color){const g=new T.CylinderGeometry(1,1,1,7,1),m=warpMaterial(new T.MeshStandardMaterial({color,roughness:.97}),false,0),inst=new T.InstancedMesh(g,m,arr.length);inst.frustumCulled=false;
- for(let i=0;i<arr.length;i++){const {a,b,rad}=arr[i];N.subVectors(b,a);Q.setFromUnitVectors(UP,A.copy(N).normalize());P.copy(a).add(b).multiplyScalar(.5);M.compose(P,Q,S.set(rad,N.length()*1.08,rad));inst.setMatrixAt(i,M);C.setRGB(.7+r()*.3,.72+r()*.25,.58+r()*.25);inst.setColorAt(i,C)}inst.instanceMatrix.needsUpdate=true;scene.add(inst);return m}
- const bark=batch(rootSegments,0x655e43);batch(vineSegments,0x56743b);
- new T.TextureLoader().load(HOST+'island_tree_02/textures/island_tree_02_diff_1k.jpg',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1,2);bark.map=t;bark.needsUpdate=true},undefined,()=>{});
+// A second population of delicate stream grass threads between broad blades.
+for(let j=0;j<(mobile?150:310);j++){const x=(random()-.5)*30,z=(random()-.5)*24;for(let i=0;i<4;i++){const xx=x+(random()-.5)*.20,zz=z+(random()-.5)*.20;roots.push(xx,bedHeight(xx,zz)+.015,zz);shapes.push(.30+random()*.68,.018+random()*.045,random()*TAU,random()*50);styles.push(random(),random(),.55+random()*.4,.06+random()*.1);blades++}}
+bladeG.setAttribute('aRoot',new T.InstancedBufferAttribute(new Float32Array(roots),3));bladeG.setAttribute('aShape',new T.InstancedBufferAttribute(new Float32Array(shapes),4));bladeG.setAttribute('aStyle',new T.InstancedBufferAttribute(new Float32Array(styles),4));bladeG.instanceCount=blades;
+const kelp=new T.Mesh(bladeG,new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow,uHit:U.hit,uHitTime:U.hitTime},vertexShader:bladeVertex,fragmentShader:bladeFragment,side:T.DoubleSide}));kelp.frustumCulled=false;scene.add(kelp);
+// Real screen-space refraction: the entire submerged scene is rendered to a
+// target, then sampled through a moving, optically distorted water surface.
+const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,minFilter:T.LinearFilter,magFilter:T.LinearFilter});target.texture.colorSpace=T.LinearSRGBColorSpace;
+const resolution=new T.Vector2();function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.getDrawingBufferSize(resolution);target.setSize(Math.max(1,resolution.x),Math.max(1,resolution.y))}resize();addEventListener('resize',resize);
+const waterMat=new T.ShaderMaterial({uniforms:{uTime:U.time,uFlow:U.flow,uHit:U.hit,uHitTime:U.hitTime,uScene:{value:target.texture},uResolution:{value:resolution}},vertexShader:`
+varying vec3 vWorld;void main(){vWorld=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
+`,fragmentShader:`
+uniform float uTime,uFlow,uHitTime;uniform vec3 uHit;uniform sampler2D uScene;uniform vec2 uResolution;varying vec3 vWorld;
+`+common+`
+float wave(vec2 p){float t=uTime;float f=uFlow;return .045*sin(p.x*2.1+p.y*.65-t*1.4*f)+.024*sin(p.x*4.6-p.y*2.1-t*2.1*f)+.013*sin(p.x*7.2+p.y*4.1+t*1.7)+.009*sin(p.x*13.4-p.y*8.2-t*3.2)+.006*(noise2(p*14.0+vec2(-t*.42,t*.1))-.5);}
+void main(){vec2 p=vWorld.xz;float stepSize=.025;float dx=(wave(p+vec2(stepSize,0))-wave(p-vec2(stepSize,0)))/(2.0*stepSize),dz=(wave(p+vec2(0,stepSize))-wave(p-vec2(0,stepSize)))/(2.0*stepSize);
+ float age=max(0.0,uTime-uHitTime),dist=length(p-uHit.xz),ripple=sin(dist*10.0-age*10.0)*exp(-abs(dist-age*1.8)*1.9)*exp(-age*.8);vec2 dir=(p-uHit.xz)/max(.01,dist);dx+=ripple*dir.x*.13;dz+=ripple*dir.y*.13;
+ vec3 n=normalize(vec3(-dx,1.0,-dz)),v=normalize(cameraPosition-vWorld);float facing=max(.0,dot(n,v));float fres=.018+.982*pow(1.0-facing,5.0);
+ vec2 uv=gl_FragCoord.xy/uResolution;vec2 offset=vec2(dx,dz)*(.021+.018*(1.0-facing));vec3 refr=texture2D(uScene,clamp(uv+offset,vec2(.002),vec2(.998))).rgb;
+ float depthTint=.12+.14*(1.0-facing);refr=mix(refr*vec3(.88,1.02,.96),vec3(.025,.105,.09),depthTint);
+ vec3 reflection=mix(vec3(.16,.27,.23),vec3(.64,.77,.69),.32+.38*n.z+.25*n.x);float cloud=fbm(p*.41+vec2(-uTime*.016,.0));reflection*=.78+cloud*.47;
+ vec3 sunDir=normalize(vec3(-.45,.85,-.2));float spec=pow(max(0.0,dot(reflect(-sunDir,n),v)),105.0)*.56+pow(max(0.0,dot(reflect(-sunDir,n),v)),30.0)*.055;
+ vec3 col=mix(refr,reflection,min(.82,fres*.78+.065))+vec3(.95,1.0,.82)*spec;
+ gl_FragColor=vec4(col,1.0);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
 }
-roots();
-function status(){const total=configs.length,done=loaded.size+failed.size;$('bar').style.width=(done/total*100)+'%';$('loadingText').textContent=loaded.size?loaded.size+' botanical asset sets loaded':'Growing the passage…';$('status').textContent=loaded.size+' species sets · '+speed.toFixed(1)+' travel speed'+(failed.size?' · '+failed.size+' unavailable':'');if(loaded.has('Moss')&&(loaded.has('Meadow grass')||loaded.has('Wild grass'))&&loaded.has('Ferns')||done===total)$('loading').classList.add('done')}
-async function loadOne(cfg){try{const b=await getBundle(cfg);bundles.set(cfg.id,b);addLayer(cfg,b);loaded.add(cfg.name)}catch(e){failed.add(cfg.name);console.error(cfg.name,e)}status()}
-async function init(){await Promise.allSettled(configs.slice(0,4).map(loadOne));for(let i=4;i<configs.length;i+=3)await Promise.allSettled(configs.slice(i,i+3).map(loadOne));ready=true;$('detail').disabled=false;status()}
-$('detail').disabled=true;
-$('detail').onclick=()=>{if(!ready)return;tier=(tier+1)%3;$('detail').textContent='Detail: '+['auto','low','high'][tier];for(const cfg of configs){const b=bundles.get(cfg.id);if(b){disposeLayer(cfg.id);addLayer(cfg,b)}}};
-function toggle(){playing=!playing;$('orbit').textContent='Travel: '+(playing?'on':'off')}
-$('orbit').onclick=toggle;$('motion').onclick=()=>{folds=(folds+1)%3;$('motion').textContent='Folds: '+['still','gentle','pronounced'][folds]};
-$('reset').onclick=()=>{travel=0;time=0;yawTarget=pitchTarget=yaw=pitch=0;speed=1.15;playing=true;$('orbit').textContent='Travel: on';status()};
-let pointer=null;const cvs=renderer.domElement;cvs.addEventListener('pointerdown',e=>{pointer={id:e.pointerId,x:e.clientX,y:e.clientY};cvs.setPointerCapture(e.pointerId)});cvs.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;yawTarget=T.MathUtils.clamp(yawTarget+(e.clientX-pointer.x)*.0035,-1.2,1.2);pitchTarget=T.MathUtils.clamp(pitchTarget+(e.clientY-pointer.y)*.0035,-.88,.88);pointer.x=e.clientX;pointer.y=e.clientY});function end(e){if(pointer?.id===e.pointerId)pointer=null}cvs.addEventListener('pointerup',end);cvs.addEventListener('pointercancel',end);
-cvs.addEventListener('wheel',e=>{e.preventDefault();speed=T.MathUtils.clamp(speed-e.deltaY*.004,.25,7);status()},{passive:false});
-addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}if(e.key==='ArrowUp')speed=Math.min(7,speed+.35);if(e.key==='ArrowDown')speed=Math.max(.25,speed-.35)});
-let last=performance.now();const look=new T.Vector3(),roll=new T.Quaternion(),Z=new T.Vector3(0,0,1);
-function spine(d){const p=(d+travel)*TAU/SPAN;return new T.Vector2(1.28*Math.sin(p*3+time*.13)+.45*Math.sin(p*7-time*.17),.92*Math.cos(p*4-time*.11)+.32*Math.sin(p*9+time*.14))}
-renderer.setAnimationLoop(now=>{if(document.hidden){last=now;return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;time+=dt;if(playing)travel=(travel+dt*speed)%SPAN;uTime.value=time;uTravel.value=travel;uFold.value=T.MathUtils.lerp(uFold.value,[.05,.45,.82][folds],1-Math.exp(-dt*1.2));
- yaw=T.MathUtils.lerp(yaw,yawTarget,1-Math.exp(-dt*6));pitch=T.MathUtils.lerp(pitch,pitchTarget,1-Math.exp(-dt*6));const next=spine(3.6).sub(spine(0)).multiplyScalar(.45+.55*uFold.value);
- camera.position.set(.08*Math.sin(time*.41),.07*Math.cos(time*.36),0);look.set(next.x+Math.sin(yaw)*3.8,next.y+Math.sin(pitch)*3.8,-3.6*Math.cos(yaw));camera.lookAt(look);roll.setFromAxisAngle(Z,.065*uFold.value*Math.sin(travel*.23+time*.13));camera.quaternion.multiply(roll);renderer.render(scene,camera)});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-init().catch(e=>{console.error(e);$('loading').classList.add('done');$('status').textContent='Asset load failed: '+e.message});
-</script></body></html>
+`,depthWrite:true,depthTest:true,side:T.FrontSide});
+const water=new T.Mesh(new T.PlaneGeometry(W+4,D+4),waterMat);water.rotation.x=-Math.PI/2;water.position.y=waterY;scene.add(water);
+let paused=false,surface=true,flowMode=1,time=0,last=performance.now(),lastHit=-100;
+function status(){$('status').textContent=blades.toLocaleString()+' live fronds · '+stoneCount.toLocaleString()+' river stones'}status();
+$('reset').onclick=reset;$('flow').onclick=()=>{flowMode=(flowMode+1)%3;$('flow').textContent='Current: '+['still','gentle','strong'][flowMode]};
+$('surface').onclick=()=>{surface=!surface;$('surface').textContent='Surface: '+(surface?'on':'off')};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+const ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-waterY),hit=new T.Vector3();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);if(ray.ray.intersectPlane(plane,hit)){U.hit.value.copy(hit);U.hitTime.value=time;lastHit=time}down=null});
+renderer.setAnimationLoop(now=>{if(document.hidden){last=now;return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!paused)time+=dt;U.time.value=time;U.flow.value=T.MathUtils.lerp(U.flow.value,[.08,.85,1.45][flowMode],1-Math.exp(-dt*1.5));orbit.update();
+ if(surface){water.visible=false;renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);water.visible=true;renderer.render(scene,camera)}else{water.visible=false;renderer.render(scene,camera)}
+ if(!$('load').classList.contains('done'))$('load').classList.add('done');
+});
+window.addEventListener('error',e=>{const el=$('error');el.textContent='Rendering error: '+e.message;el.style.display='block';$('load').classList.add('done')});
+</script>
+</body></html>
